@@ -1,5 +1,7 @@
 # Solo-Fit Pod｜館內分區肌群個人微型訓練包廂
 
+🌐 **線上體驗網址**：https://marling1212.github.io/SoloGym/
+
 整合於定點健身房場館內的「分區肌群個人微型訓練包廂」App 互動體驗版（Single-File HTML / Tailwind CSS CDN / Lucide Icons CDN）。
 
 ## 核心功能
