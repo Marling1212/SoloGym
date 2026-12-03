@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Solo-Fit Pod｜分區肌群主題式個人微型訓練包廂 Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Desktop / Top Floating Demo Control Bar -->
+  <header class="demo-bar" aria-label="Demo 演示控制台">
+    <div class="demo-bar-inner">
+      <div class="demo-brand">
+        <span class="demo-badge">DEMO 控制台</span>
+        <span class="demo-title">Solo-Fit Pod 服務設計互動原型</span>
+      </div>
+
+      <div class="demo-controls">
+        <div class="membership-toggle" role="group" aria-label="會員身分切換">
+          <button type="button" class="toggle-btn is-active" data-role="vip" id="btnRoleVip">
+            <span class="toggle-dot vip"></span>
+            <span>VIP 會員（剩餘 <strong id="demoVipCount">4</strong> 次免費額度）</span>
+          </button>
+          <button type="button" class="toggle-btn" data-role="regular" id="btnRoleRegular">
+            <span class="toggle-dot regular"></span>
+            <span>一般會員（單次小額加購制）</span>
+          </button>
+        </div>
+
+        <button type="button" class="reset-btn" id="btnResetDemo" title="一鍵恢復初始狀態">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>重置狀態</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Stage: Centered iPhone Frame Simulator on Desktop, Fullscreen on Mobile -->
+  <main class="simulator-stage">
+    <div class="phone-chassis">
+      <!-- Side Hardware Buttons (Visual Only) -->
+      <span class="hw-btn hw-mute" aria-hidden="true"></span>
+      <span class="hw-btn hw-vol-up" aria-hidden="true"></span>
+      <span class="hw-btn hw-vol-down" aria-hidden="true"></span>
+      <span class="hw-btn hw-power" aria-hidden="true"></span>
+
+      <div class="phone-screen" id="phoneScreen">
+        <!-- iOS Status Bar & Dynamic Island -->
+        <div class="ios-statusbar">
+          <span class="status-time" id="statusTime">14:10</span>
+          <div class="dynamic-island" aria-hidden="true">
+            <span class="island-cam"></span>
+          </div>
+          <div class="status-icons" aria-hidden="true">
+            <svg width="15" height="11" viewBox="0 0 18 12" fill="currentColor">
+              <rect x="0" y="7" width="3" height="5" rx="1" />
+              <rect x="4.5" y="5" width="3" height="7" rx="1" />
+              <rect x="9" y="2.5" width="3" height="9.5" rx="1" />
+              <rect x="13.5" y="0" width="3" height="12" rx="1" />
+            </svg>
+            <svg width="14" height="11" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M2 6.5C7.5 1 16.5 1 22 6.5" />
+              <path d="M5.5 10.5C9.2 6.8 14.8 6.8 18.5 10.5" />
+              <circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+            <div class="battery-icon">
+              <div class="battery-level"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- App Top Navigation Header -->
+        <div class="app-topbar" id="appTopbar">
+          <div class="brand-lockup">
+            <div class="brand-logo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6.5 6.5h11v11h-11z" opacity="0.25" fill="currentColor" stroke="none" />
+                <path d="M4 9v6M8 6v12M16 6v12M20 9v6M8 12h8" />
+              </svg>
+            </div>
+            <div>
+              <div class="brand-name">Solo-Fit Pod</div>
+              <div class="brand-sub" id="topbarSubtitle">校園微型訓練包廂</div>
+            </div>
+          </div>
+          <div class="topbar-pills">
+            <span class="role-pill" id="topbarRolePill">VIP 剩餘 4 次</span>
+            <span class="points-pill" id="topbarPointsPill">120 pts</span>
+          </div>
+        </div>
+
+        <!-- Scrollable App Viewport -->
+        <div class="app-content" id="appContent">
+          <!-- TAB 1: 預約包廂 -->
+          <section class="tab-view is-active" id="tab-booking" aria-label="預約包廂">
+            <!-- Greeting & Gap Class Reminder -->
+            <div class="hero-card">
+              <div class="hero-meta">
+                <span class="hero-tag">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  空堂智能偵測
+                </span>
+                <span class="hero-walk">步行 3 分鐘</span>
+              </div>
+              <h1 class="hero-greeting">Hi Ken！距離下堂課還有 <strong>50 分鐘</strong>空堂，附近包廂步行僅需 <strong>3 分鐘</strong></h1>
+              <div class="hero-location">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>校總區微館・學生活動中心 B1</span>
+              </div>
+            </div>
+
+            <!-- Muscle Group Filter Pills -->
+            <div class="filter-section">
+              <div class="section-heading">
+                <span>選擇今日訓練肌群艙</span>
+                <span class="live-sync-note">即時場館連線</span>
+              </div>
+              <div class="filter-chips" id="muscleFilters" role="tablist">
+                <button type="button" class="chip is-active" data-filter="all">全部</button>
+                <button type="button" class="chip" data-filter="upper">上肢推拉艙</button>
+                <button type="button" class="chip" data-filter="lower">下肢臀腿艙</button>
+                <button type="button" class="chip" data-filter="core">核心伸展艙</button>
+              </div>
+            </div>
+
+            <!-- Pod Cards List -->
+            <div class="pod-list" id="podList"></div>
+          </section>
+
+          <!-- TAB 2: 我的包廂 -->
+          <section class="tab-view" id="tab-mypod" aria-label="我的包廂">
+            <!-- Smart Access Card -->
+            <div class="access-card" id="accessCard">
+              <div class="access-glow-ring" aria-hidden="true"></div>
+              <div class="access-top">
+                <div>
+                  <div class="access-label">目前預約包廂</div>
+                  <h2 class="access-pod-name" id="myPodName">A02 上肢推拉艙</h2>
+                </div>
+                <div class="access-status-badge" id="accessStatusBadge">
+                  <span class="led-dot" id="accessLedDot"></span>
+                  <span id="accessStatusText">待解鎖進場</span>
+                </div>
+              </div>
+
+              <div class="timer-block">
+                <div class="timer-label">剩餘訓練時間（<span id="myPodDurationLabel">30 分鐘</span>時段）</div>
+                <div class="timer-digits" id="myPodTimer">30:00</div>
+              </div>
+
+              <div class="access-actions">
+                <button type="button" class="unlock-btn" id="btnUnlockPod">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                    <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6" />
+                  </svg>
+                  <span id="btnUnlockText">掃碼 / 一鍵智慧解鎖</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Smart Environment Controls -->
+            <div class="panel-card" id="envPanelCard">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">智慧環境控制面板</h3>
+                  <p class="panel-desc" id="envLightHint">私密獨立空間，自由調整光線與溫度</p>
+                </div>
+                <span class="privacy-tag">私密獨立艙</span>
+              </div>
+
+              <!-- Lighting Mode Toggle -->
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span class="control-label">照明模式</span>
+                  <span class="control-value-tag" id="lightModeBadge">標準訓練光</span>
+                </div>
+                <div class="segmented-2" id="lightingToggle">
+                  <button type="button" class="seg-btn is-active" data-light="standard">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                    <span>標準訓練光</span>
+                  </button>
+                  <button type="button" class="seg-btn" data-light="selfie">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z" />
+                      <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+                    </svg>
+                    <span>鏡面自拍補光模式</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- AC Temperature Stepper -->
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span class="control-label">獨立空調溫度</span>
+                  <span class="control-value-tag" id="acComfortLabel">涼爽舒適</span>
+                </div>
+                <div class="temp-stepper">
+                  <button type="button" class="step-btn" id="btnTempDown" aria-label="降低溫度">−</button>
+                  <div class="temp-display">
+                    <span class="temp-num" id="tempValue">22</span>
+                    <span class="temp-unit">°C</span>
+                    <span class="temp-range">可調範圍 20°C ~ 24°C</span>
+                  </div>
+                  <button type="button" class="step-btn" id="btnTempUp" aria-label="升高溫度">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Beginner Equipment Quick Guide -->
+            <div class="guide-banner-card">
+              <div class="guide-banner-left">
+                <div class="guide-icon-box">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="guide-banner-title">新手不怕不會用器材</div>
+                  <div class="guide-banner-sub" id="guideBannerSub">含 A02 專屬調整步驟與錯誤姿勢提醒</div>
+                </div>
+              </div>
+              <button type="button" class="guide-btn" id="btnOpenGuide">查看包廂器材 15 秒教學</button>
+            </div>
+
+            <!-- Zero-Pressure On-Site Coach Micro-Consultation -->
+            <div class="coach-help-card">
+              <div class="coach-help-head">
+                <div>
+                  <span class="no-pressure-pill">零壓力微諮詢・絕不推銷課程</span>
+                  <h3 class="panel-title">一鍵呼叫駐點教練微諮詢</h3>
+                  <p class="panel-desc">選擇你希望的協助方式，值班林教練將依你的意願提供支援</p>
+                </div>
+              </div>
+
+              <div class="coach-request-buttons" id="coachRequestButtons">
+                <button type="button" class="coach-opt-btn" data-help-type="posture">
+                  <div class="coach-opt-icon in-room">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  </div>
+                  <div class="coach-opt-text">
+                    <strong>動作姿勢確認</strong>
+                    <span>希望教練進來指導（約 2 分鐘微調）</span>
+                  </div>
+                  <span class="coach-opt-arrow">呼叫</span>
+                </button>
+
+                <button type="button" class="coach-opt-btn" data-help-type="equipment">
+                  <div class="coach-opt-icon at-door">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                      <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                  </div>
+                  <div class="coach-opt-text">
+                    <strong>器材使用疑問</strong>
+                    <span>僅門口簡短詢問（不進入包廂）</span>
+                  </div>
+                  <span class="coach-opt-arrow">呼叫</span>
+                </button>
+              </div>
+
+              <!-- Live Status Display when coach has been called -->
+              <div class="coach-live-status is-hidden" id="coachLiveStatus">
+                <div class="coach-status-dot" id="coachStatusDot"></div>
+                <div class="coach-status-body">
+                  <div class="coach-status-title" id="coachStatusTitle">已通知值班教練（林教練），預計 2 分鐘內抵達包廂門口</div>
+                  <div class="coach-status-meta" id="coachStatusMeta">請求項目：動作姿勢確認</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: 訓練紀錄 -->
+          <section class="tab-view" id="tab-records" aria-label="訓練紀錄">
+            <!-- Mirror Selfie Check-in Card -->
+            <div class="panel-card selfie-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">包廂鏡面自拍打卡</h3>
+                  <p class="panel-desc">合法專屬私密空間，免腳架 3 秒倒數記錄體態</p>
+                </div>
+                <span class="light-sync-pill" id="selfieLightBadge">補光模式：待開啟</span>
+              </div>
+
+              <!-- Viewfinder Simulation Frame (Before Capture) -->
+              <div class="mirror-stage" id="mirrorStage">
+                <div class="mirror-viewfinder" id="mirrorViewfinder">
+                  <div class="vf-corner tl"></div>
+                  <div class="vf-corner tr"></div>
+                  <div class="vf-corner bl"></div>
+                  <div class="vf-corner br"></div>
+
+                  <div class="vf-top-meta">
+                    <span class="vf-badge">免腳架倒數自拍模擬框</span>
+                    <span class="vf-pod-tag" id="vfPodTag">A02 上肢推拉艙</span>
+                  </div>
+
+                  <div class="mirror-silhouette">
+                    <svg width="76" height="96" viewBox="0 0 80 100" fill="none" aria-hidden="true">
+                      <circle cx="40" cy="24" r="13" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.55)" stroke-width="2" />
+                      <path d="M18 82c0-16 9.5-26 22-26s22 10 22 26" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round" />
+                      <rect x="33" y="34" width="14" height="22" rx="3" fill="rgba(249,115,22,0.35)" stroke="#F97316" stroke-width="1.8" />
+                      <circle cx="40" cy="40" r="2" fill="#FFFFFF" />
+                    </svg>
+                    <p class="vf-hint">對準全身鏡・專屬包廂安心拍攝</p>
+                  </div>
+
+                  <div class="countdown-overlay is-hidden" id="cameraCountdownOverlay">
+                    <span id="cameraCountdownNum">3</span>
+                  </div>
+                  <div class="shutter-flash" id="shutterFlash"></div>
+                </div>
+
+                <button type="button" class="capture-btn" id="btnSimulateCapture">
+                  <span class="shutter-ring"></span>
+                  <span>模擬拍攝紀錄</span>
+                </button>
+              </div>
+
+              <!-- Generated Social Share Card (After Capture) -->
+              <div class="share-preview-wrap is-hidden" id="sharePreviewWrap">
+                <div class="share-card" id="shareCard">
+                  <div class="share-card-bg"></div>
+                  <div class="share-card-top">
+                    <div class="share-watermark">
+                      <span class="wm-dot"></span>
+                      <span>Solo-Fit Pod</span>
+                    </div>
+                    <span class="share-date" id="shareDate">2026.12.03 · 空堂完訓</span>
+                  </div>
+
+                  <div class="share-center-figure">
+                    <div class="share-avatar-ring">
+                      <svg width="64" height="64" viewBox="0 0 80 80" fill="none">
+                        <circle cx="40" cy="24" r="11" fill="#F97316" fill-opacity="0.25" stroke="#FDBA74" stroke-width="2" />
+                        <path d="M20 68c0-13 8.5-22 20-22s20 9 20 22" fill="#F97316" fill-opacity="0.18" stroke="#FDBA74" stroke-width="2" stroke-linecap="round" />
+                        <path d="M52 28l6-6m0 0h-4m4 0v4" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </div>
+                    <div class="share-badge-check">CHECK-IN COMPLETE</div>
+                  </div>
+
+                  <div class="share-stats-grid">
+                    <div class="share-stat">
+                      <span class="share-stat-label">今日訓練肌群</span>
+                      <strong class="share-stat-val" id="shareMuscleVal">上肢推拉艙</strong>
+                    </div>
+                    <div class="share-stat">
+                      <span class="share-stat-label">訓練時長</span>
+                      <strong class="share-stat-val" id="shareDurationVal">30 mins</strong>
+                    </div>
+                  </div>
+
+                  <div class="share-footer-note">
+                    <span>#SoloFitPod #空堂30分鐘微健身 #免旁人眼光</span>
+                  </div>
+                </div>
+
+                <div class="share-actions">
+                  <button type="button" class="btn-secondary-sm" id="btnRetakePhoto">重新拍攝</button>
+                  <button type="button" class="btn-primary-sm" id="btnShareSocial">儲存 / 分享限動</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Post-Workout Emotion & Vitality Slider -->
+            <div class="panel-card feedback-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">完訓情緒與活力回饋</h3>
+                  <p class="panel-desc">記錄運動後即時狀態，建立正向多巴胺回饋迴圈</p>
+                </div>
+                <span class="reward-tag">+50 點數</span>
+              </div>
+
+              <div class="mood-preview" id="moodPreview">
+                <div class="mood-emoji" id="moodEmoji">🔥</div>
+                <div>
+                  <div class="mood-title" id="moodTitle">課業壓力釋放</div>
+                  <div class="mood-sub" id="moodSub">活力指數 80%・下堂課專注力滿格</div>
+                </div>
+              </div>
+
+              <div class="slider-wrap">
+                <input type="range" min="1" max="4" step="1" value="3" class="mood-slider" id="moodSlider" aria-label="完訓情緒活力滑桿" />
+                <div class="slider-ticks">
+                  <span>微汗舒緩</span>
+                  <span>精神恢復</span>
+                  <span>壓力釋放</span>
+                  <span>能量爆棚</span>
+                </div>
+              </div>
+
+              <div class="mood-tags" id="moodTags">
+                <button type="button" class="mood-tag-btn" data-mood="1">筋骨伸展放鬆</button>
+                <button type="button" class="mood-tag-btn" data-mood="2">精神恢復</button>
+                <button type="button" class="mood-tag-btn is-selected" data-mood="3">課業壓力釋放</button>
+                <button type="button" class="mood-tag-btn" data-mood="4">成就感爆棚</button>
+              </div>
+
+              <button type="button" class="submit-feedback-btn" id="btnSubmitFeedback">
+                <span>送出完訓回饋（領取 +50 點數）</span>
+              </button>
+
+              <div class="points-reward-toast is-hidden" id="pointsRewardBanner">
+                <span class="reward-spark">✨</span>
+                <div>
+                  <strong>+50 空堂運動點數已入帳！</strong>
+                  <p>可用於折抵下次包廂加購金（目前累計 <span id="rewardTotalPts">170</span> pts）</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: 教練巡場 -->
+          <section class="tab-view" id="tab-coach" aria-label="教練巡場">
+            <div class="coach-header-card">
+              <div>
+                <div class="coach-role-label">SERVICE PROVIDER VIEW・服務提供端視角</div>
+                <h2 class="coach-header-title">場館即時監控與巡場派單</h2>
+                <p class="coach-header-sub">值班教練：林教練｜校總區微館（4 間包廂）</p>
+              </div>
+              <div class="coach-kpi-row" id="coachKpiRow"></div>
+            </div>
+
+            <!-- Urgent Live Dispatch Section -->
+            <div id="coachDispatchContainer"></div>
+
+            <!-- 4-Pod Live Monitoring Grid -->
+            <div class="section-heading">
+              <span>場館包廂即時監控看板</span>
+              <span class="live-sync-note">雙向同步會員端</span>
+            </div>
+            <div class="coach-pod-grid" id="coachPodGrid"></div>
+          </section>
+        </div>
+
+        <!-- Bottom Navigation Bar (4 Tabs) -->
+        <nav class="bottom-nav" aria-label="主要功能導覽">
+          <button type="button" class="nav-item is-active" data-tab="booking">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </span>
+            <span class="nav-label">預約包廂</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="mypod">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span class="nav-dot is-hidden" id="navDotMyPod"></span>
+            </span>
+            <span class="nav-label">我的包廂</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="records">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
+            <span class="nav-label">訓練紀錄</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="coach">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+              <span class="nav-badge is-hidden" id="navBadgeCoach">1</span>
+            </span>
+            <span class="nav-label">教練巡場</span>
+          </button>
+        </nav>
+
+        <!-- Home Indicator -->
+        <div class="ios-home-indicator" aria-hidden="true"></div>
+
+        <!-- Bottom Sheet: Booking Confirmation -->
+        <div class="sheet-backdrop is-hidden" id="bookingSheetBackdrop">
+          <div class="bottom-sheet" id="bookingSheet" role="dialog" aria-modal="true" aria-labelledby="sheetPodTitle">
+            <div class="sheet-handle"></div>
+
+            <!-- Step 1: Select Duration & Payment -->
+            <div id="sheetFormState">
+              <div class="sheet-header">
+                <div>
+                  <span class="sheet-cat-pill" id="sheetPodCat">上肢推拉艙</span>
+                  <h3 class="sheet-title" id="sheetPodTitle">A02 上肢推拉艙</h3>
+                </div>
+                <button type="button" class="sheet-close" id="btnCloseSheet" aria-label="關閉">✕</button>
+              </div>
+
+              <div class="sheet-equip-summary" id="sheetEquipSummary"></div>
+
+              <div class="sheet-section">
+                <label class="sheet-label">選擇預約時段長度</label>
+                <div class="duration-grid" id="durationSelector">
+                  <button type="button" class="dur-btn is-active" data-duration="30">
+                    <strong>30 分鐘</strong>
+                    <span>空堂快充</span>
+                  </button>
+                  <button type="button" class="dur-btn" data-duration="45">
+                    <strong>45 分鐘</strong>
+                    <span>標準完整</span>
+                  </button>
+                  <button type="button" class="dur-btn" data-duration="60">
+                    <strong>60 分鐘</strong>
+                    <span>深度雕塑</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="sheet-section">
+                <label class="sheet-label">結帳方式（隨上方演示身分同步）</label>
+                <div class="checkout-box" id="sheetCheckoutBox"></div>
+              </div>
+
+              <button type="button" class="confirm-book-btn" id="btnConfirmBooking">確認預約包廂</button>
+            </div>
+
+            <!-- Step 2: Success Animation -->
+            <div class="sheet-success is-hidden" id="sheetSuccessState">
+              <div class="success-check-circle">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <h3>預約成功！包廂已為您保留</h3>
+              <p id="sheetSuccessDesc">A02 上肢推拉艙（30 分鐘）已就緒，正在前往「我的包廂」...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal: 15-Second Equipment Tutorial -->
+        <div class="modal-backdrop is-hidden" id="guideModalBackdrop">
+          <div class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+            <div class="modal-head">
+              <div>
+                <span class="guide-time-pill">15 秒極速上手</span>
+                <h3 id="guideModalTitle">包廂器材快速教學</h3>
+              </div>
+              <button type="button" class="sheet-close" id="btnCloseGuide" aria-label="關閉教學">✕</button>
+            </div>
+            <div class="guide-steps-list" id="guideStepsList"></div>
+            <div class="guide-mistakes-box" id="guideMistakesBox"></div>
+            <button type="button" class="confirm-book-btn" id="btnGotItGuide">我學會了，開始訓練</button>
+          </div>
+        </div>
+
+        <!-- In-App Toast Notification -->
+        <div class="app-toast is-hidden" id="appToast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
