@@ -33,7 +33,6 @@
       color: #0F172A;
     }
 
-    /* Hide scrollbars inside phone viewport cleanly */
     .no-scrollbar {
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -42,7 +41,7 @@
       display: none;
     }
 
-    /* Desktop iPhone Frame (fits cleanly on 13"-14" laptops) */
+    /* Desktop iPhone Frame (fits cleanly on 13"-14" laptops without outer scrollbar) */
     .phone-chassis {
       width: 414px;
       padding: 12px;
@@ -68,7 +67,7 @@
       position: relative;
     }
 
-    /* Animations (triggered only on actual transitions, never on small state updates) */
+    /* Animations (only triggered on actual transitions) */
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -109,6 +108,14 @@
       animation: pulseLed 1.7s ease-in-out infinite;
     }
 
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.8); transform: scale(1); }
+      50% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0); transform: scale(1.18); }
+    }
+    .led-amber {
+      animation: pulseAmber 1.5s ease-in-out infinite;
+    }
+
     @keyframes urgentGlow {
       0%, 100% { box-shadow: 0 6px 18px rgba(239, 68, 68, 0.16); }
       50% { box-shadow: 0 8px 26px rgba(249, 115, 22, 0.34); }
@@ -117,7 +124,6 @@
       animation: urgentGlow 1.9s ease-in-out infinite;
     }
 
-    /* 15s Motion Demo SVG Animation */
     @keyframes dumbbellLift {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-14px); }
@@ -126,7 +132,6 @@
       animation: dumbbellLift 1.8s ease-in-out infinite;
     }
 
-    /* Selfie Fill-light Glow */
     .selfie-light-card {
       box-shadow:
         0 0 0 2px rgba(251, 146, 60, 0.65),
@@ -140,12 +145,10 @@
         0 18px 36px rgba(249, 115, 22, 0.28) !important;
     }
 
-    /* Safe-area bottom nav padding */
     .app-bottom-nav {
       padding-bottom: max(6px, env(safe-area-inset-bottom));
     }
 
-    /* Mobile Responsive (< 500px): Fullscreen App */
     @media (max-width: 499px) {
       body {
         background: #F1F5F9;
@@ -178,16 +181,14 @@
 <body>
   <div id="appShell" class="desktop-layout min-h-screen flex items-center justify-center p-4">
     <div class="phone-chassis">
-      <!-- Visual Side Hardware Buttons -->
       <span class="hw-btn absolute -left-[3px] top-[108px] w-[3px] h-[26px] rounded bg-slate-600"></span>
       <span class="hw-btn absolute -left-[3px] top-[150px] w-[3px] h-[46px] rounded bg-slate-600"></span>
       <span class="hw-btn absolute -left-[3px] top-[206px] w-[3px] h-[46px] rounded bg-slate-600"></span>
       <span class="hw-btn absolute -right-[3px] top-[168px] w-[3px] h-[72px] rounded bg-slate-600"></span>
 
       <div class="phone-screen">
-        <!-- App dynamic root -->
         <div id="appRoot" class="flex-1 flex flex-col min-h-0 relative"></div>
-        <!-- Independent Toast Layer (updates without re-rendering the page) -->
+        <!-- Independent Toast Layer (updates without re-rendering page) -->
         <div id="toastLayer" class="pointer-events-none absolute inset-x-0 bottom-[76px] z-50 px-3.5 flex justify-center"></div>
       </div>
     </div>
@@ -217,6 +218,7 @@
           equipment: ['可調式啞鈴 (2–24kg)', '多功能訓練椅', '彈力繩組', '落地全身鏡'],
           status: 'available', // available | in-use | reserved | cleaning
           remainingMins: 0,
+          otherBusySlots: { today: [19 * 60], tomorrow: [19 * 60] },
           guideSteps: [
             { title: '調整啞鈴安全刻度', desc: '確認底座旋鈕對準目標重量並聽到「喀」一聲再垂直提起。' },
             { title: '設定多功能訓練椅', desc: '拉起靠背插銷，上斜推胸建議調至 30°（第 2 格）並確認鎖定。' },
@@ -237,6 +239,7 @@
           equipment: ['可調式啞鈴 (2–24kg)', '多功能訓練椅', '滑輪下拉組', '落地全身鏡'],
           status: 'available',
           remainingMins: 0,
+          otherBusySlots: { today: [20 * 60], tomorrow: [18 * 60] },
           guideSteps: [
             { title: '調整啞鈴與滑輪插銷', desc: '依體能選擇輕中重量（建議男生 8–12kg、女生 4–6kg 起步）。' },
             { title: '固定膝蓋擋墊與椅背', desc: '滑輪下拉時膝蓋穩固卡在海綿滾筒下方，身體微後傾 10°。' },
@@ -257,6 +260,7 @@
           equipment: ['史密斯半框深蹲架', '壺鈴組 (8–20kg)', '翹臀彈力帶', '落地全身鏡'],
           status: 'available',
           remainingMins: 0,
+          otherBusySlots: { today: [18 * 60 + 30], tomorrow: [11 * 60] },
           guideSteps: [
             { title: '設定雙側安全擋塊', desc: '先將史密斯安全銷調至略低於最低蹲點的高度，確保 100% 安全。' },
             { title: '雙腳站距與槓鈴鎖扣', desc: '雙腳略寬於肩、腳尖微朝外 15°，旋轉手腕即可解鎖槓鈴。' },
@@ -277,6 +281,7 @@
           equipment: ['加厚止滑瑜珈墊', 'TRX 懸吊組', '筋膜滾筒與花生球', '落地全身鏡'],
           status: 'in-use',
           remainingMins: 14,
+          otherBusySlots: { today: [20 * 60 + 30], tomorrow: [19 * 60] },
           guideSteps: [
             { title: 'TRX 懸吊帶長度對齊', desc: '按壓金屬扣環調整兩側至同一刻度，輕拉測試固定後再斜躺。' },
             { title: '瑜珈墊核心啟動', desc: '進行棒式或死蟲式時，腰部輕貼墊面或維持自然中立。' },
@@ -311,6 +316,9 @@
         { label: '成就感滿滿', emoji: '🏆', desc: '在自己節奏裡又完成一次自律訓練' }
       ];
 
+      const GRACE_PERIOD_SECONDS = 5 * 60; // 5-minute free checkout grace period
+      const ENDING_SOON_SECONDS = 5 * 60;  // 5-minute ending-soon alert threshold
+
       // =========================================================
       // Single Source of Truth: Centralized appState
       // =========================================================
@@ -321,26 +329,38 @@
           activeTab: 'booking', // 'booking' | 'mypod' | 'records' | 'coach'
           activeFilter: 'all', // 'all' | 'upper' | 'lower' | 'core'
           pods: JSON.parse(JSON.stringify(INITIAL_PODS)),
+
+          // Current immediate session (reserved or unlocked)
           activeBooking: null,
           isDoorUnlocked: false,
           lightMode: 'standard', // 'standard' | 'selfie'
           temp: 22, // 20 ~ 25 °C
           coachRequestStatus: 'idle', // 'idle' | 'pending' | 'accepted'
           coachRequestMeta: null,
+
+          // Future scheduled bookings (Today later / Tomorrow)
+          upcomingBookings: [],
+
           points: 120,
           records: JSON.parse(JSON.stringify(INITIAL_RECORDS)),
 
-          // Post-workout unified wrap-up session (set when finishing a workout)
+          // Post-workout unified checkout & wrap-up session
           postWorkoutSession: null,
           demoSelfiePreview: false,
           selectedMood: '訓練壓力釋放',
 
-          // UI Overlay / Dialog States
+          // Booking Sheet Draft States
           bookingSheetPodId: null,
+          bookingMode: 'now', // 'now' | 'later'
+          bookingDraftDay: 'today', // 'today' | 'tomorrow'
+          bookingDraftSlotMins: null,
           bookingDraftDuration: 30,
           bookingPayMethod: 'LINE Pay',
+
+          // Modals / Dialogs
           isGuideModalOpen: false,
-          confirmDialog: null // null | { type: 'finish' | 'cancel-booking' | 'switch-booking' | 'already-training', targetPodId?: string }
+          confirmDialog: null, // { type: 'finish' | 'cancel-booking' | 'cancel-upcoming' | 'switch-booking', ... }
+          lockerChecked: false
         };
       }
 
@@ -354,7 +374,7 @@
       let prevModalKey = null;
 
       // =========================================================
-      // Helpers & Formatters
+      // Date / Time & Schedule Helpers
       // =========================================================
       function getPodById(podId) {
         return appState.pods.find((p) => p.id === podId) || null;
@@ -367,20 +387,195 @@
         return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       }
 
+      function formatMinsToClock(minsFromMidnight) {
+        const clamped = ((minsFromMidnight % 1440) + 1440) % 1440;
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function getNowMinutesFromMidnight() {
+        const d = new Date();
+        return d.getHours() * 60 + d.getMinutes();
+      }
+
       function getNowClock() {
         const d = new Date();
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
 
-      function getTodayFormatted() {
+      function getDateObjForDay(dayKey) {
         const d = new Date();
+        if (dayKey === 'tomorrow') d.setDate(d.getDate() + 1);
+        return d;
+      }
+
+      function getDateFormatted(dayKey = 'today') {
+        const d = getDateObjForDay(dayKey);
         const yyyy = d.getFullYear();
         const mm = String(d.getMonth() + 1).padStart(2, '0');
         const dd = String(d.getDate()).padStart(2, '0');
         return `${yyyy}/${mm}/${dd}`;
       }
 
-      // Independent Toast Renderer (ZERO full-page re-render / ZERO flicker)
+      function getDayLabel(dayKey) {
+        const d = getDateObjForDay(dayKey);
+        const mm = d.getMonth() + 1;
+        const dd = d.getDate();
+        return dayKey === 'today' ? `今天 (${mm}/${dd})` : `明天 (${mm}/${dd})`;
+      }
+
+      function intervalsOverlap(aStart, aEnd, bStart, bEnd) {
+        return aStart < bEnd && bStart < aEnd;
+      }
+
+      function randomLockerCode() {
+        return `#${Math.floor(1000 + Math.random() * 8999)}`;
+      }
+
+      /**
+       * Generates candidate half-hour / hour slots for Today (later) or Tomorrow
+       * and checks conflicts against:
+       *  1. User's current activeBooking (including grace buffer)
+       *  2. User's existing upcomingBookings
+       *  3. Pod's current in-use/cleaning window & simulated other-member slots
+       */
+      function getSlotsForPod(pod, dayKey, durationMins) {
+        const nowMins = getNowMinutesFromMidnight();
+        const slots = [];
+
+        let candidateStarts = [];
+        if (dayKey === 'today') {
+          // Start from next 30-min boundary at least 15 mins from now, within 07:00 ~ 22:00
+          const earliest = Math.max(7 * 60, Math.ceil((nowMins + 15) / 30) * 30);
+          for (let m = earliest; m <= 22 * 60; m += 30) {
+            candidateStarts.push(m);
+            if (candidateStarts.length >= 12) break;
+          }
+        } else {
+          // Tomorrow: clean half-hour / hour slots from 08:00 to 21:30
+          const presetHours = [8, 9, 10, 11, 12, 13.5, 15, 16.5, 18, 19, 20, 21];
+          candidateStarts = presetHours.map((h) => Math.round(h * 60));
+        }
+
+        // User's active session window on 'today'
+        const activeStart = nowMins;
+        const activeEnd = appState.activeBooking
+          ? nowMins + Math.ceil((appState.activeBooking.remainingSeconds || 0) / 60) + 5
+          : -1;
+
+        for (const start of candidateStarts) {
+          const end = start + durationMins;
+          let status = 'available';
+          let reason = '';
+
+          // 1. Check user's current active session (today)
+          if (dayKey === 'today' && appState.activeBooking && intervalsOverlap(start, end, activeStart, activeEnd)) {
+            status = 'user-busy';
+            reason = '訓練重疊';
+          }
+
+          // 2. Check user's already-booked upcoming slots on the same day
+          if (status === 'available') {
+            const clash = appState.upcomingBookings.find(
+              (u) => u.dayKey === dayKey && intervalsOverlap(start, end, u.startMinutes, u.startMinutes + u.durationMins)
+            );
+            if (clash) {
+              status = 'user-busy';
+              reason = clash.podId === pod.id ? '您已預約' : `已訂 ${clash.podId}`;
+            }
+          }
+
+          // 3. Check pod's current occupant (if in-use / cleaning today)
+          if (status === 'available' && dayKey === 'today') {
+            const podBusyEnd =
+              pod.status === 'in-use'
+                ? nowMins + pod.remainingMins + 10
+                : pod.status === 'cleaning'
+                ? nowMins + 10
+                : -1;
+            if (podBusyEnd > 0 && intervalsOverlap(start, end, nowMins, podBusyEnd)) {
+              status = 'pod-busy';
+              reason = '使用／清消';
+            }
+          }
+
+          // 4. Check simulated other-member bookings on this pod
+          if (status === 'available' && pod.otherBusySlots && pod.otherBusySlots[dayKey]) {
+            const otherHit = pod.otherBusySlots[dayKey].some((busyStart) =>
+              intervalsOverlap(start, end, busyStart, busyStart + 30)
+            );
+            if (otherHit) {
+              status = 'pod-busy';
+              reason = '已滿';
+            }
+          }
+
+          slots.push({
+            startMinutes: start,
+            endMinutes: end,
+            label: formatMinsToClock(start),
+            endLabel: formatMinsToClock(end),
+            status,
+            reason
+          });
+        }
+
+        return slots;
+      }
+
+      function pickDefaultSlotForDraft(pod, dayKey, durationMins) {
+        const slots = getSlotsForPod(pod, dayKey, durationMins);
+        const firstFree = slots.find((s) => s.status === 'available');
+        return firstFree ? firstFree.startMinutes : null;
+      }
+
+      function canExtendCurrentBooking(extraMins = 15) {
+        const b = appState.activeBooking;
+        if (!b || !appState.isDoorUnlocked) return { ok: false, reason: '尚未開鎖進場' };
+        if ((b.extendedCount || 0) >= 2) return { ok: false, reason: '單次最多可加時 2 次（30 分鐘）' };
+
+        const nowMins = getNowMinutesFromMidnight();
+        const currentEnd = nowMins + Math.ceil(b.remainingSeconds / 60);
+        const nextEnd = currentEnd + extraMins;
+
+        // Check if user has an upcoming booking colliding with the extension
+        const userClash = appState.upcomingBookings.find(
+          (u) => u.dayKey === 'today' && intervalsOverlap(currentEnd, nextEnd, u.startMinutes, u.startMinutes + u.durationMins)
+        );
+        if (userClash) {
+          return { ok: false, reason: `與您 ${userClash.startLabel} 的 ${userClash.podId} 預約重疊` };
+        }
+
+        // Check simulated next member slot on this pod
+        const pod = getPodById(b.podId);
+        if (pod && pod.otherBusySlots && pod.otherBusySlots.today) {
+          const podClash = pod.otherBusySlots.today.some((busyStart) =>
+            intervalsOverlap(currentEnd, nextEnd + 10, busyStart, busyStart + 30)
+          );
+          if (podClash) {
+            return { ok: false, reason: '後續時段已有其他會員預約' };
+          }
+        }
+        return { ok: true, reason: '' };
+      }
+
+      function getNextUpcomingBooking() {
+        if (appState.upcomingBookings.length === 0) return null;
+        return [...appState.upcomingBookings].sort((a, b) => {
+          const dayDiff = (a.dayKey === 'today' ? 0 : 1) - (b.dayKey === 'today' ? 0 : 1);
+          if (dayDiff !== 0) return dayDiff;
+          return a.startMinutes - b.startMinutes;
+        })[0];
+      }
+
+      function getUpcomingCountForPod(podId) {
+        return appState.upcomingBookings.filter((u) => u.podId === podId).length;
+      }
+
+      // =========================================================
+      // Independent Toast Renderer (Zero Full-Page Flicker)
+      // =========================================================
       function showToast(msg, tone = 'dark') {
         if (toastTimerId !== null) {
           clearTimeout(toastTimerId);
@@ -408,54 +603,105 @@
         }, 3200);
       }
 
-      // Leak-free Countdown Timer (in-place DOM update, no flicker)
+      // =========================================================
+      // Countdown & Grace Period Lifecycle
+      // =========================================================
+      function getActivePhase() {
+        const b = appState.activeBooking;
+        if (!b || !appState.isDoorUnlocked) return 'pre-entry';
+        if (b.inGracePeriod || b.remainingSeconds <= 0) return 'grace';
+        if (b.remainingSeconds <= ENDING_SOON_SECONDS) return 'ending-soon';
+        return 'training';
+      }
+
+      function enterGracePeriod(fromSimulation = false) {
+        const b = appState.activeBooking;
+        if (!b) return;
+        b.remainingSeconds = 0;
+        b.inGracePeriod = true;
+        b.graceRemainingSeconds = GRACE_PERIOD_SECONDS;
+
+        // Auto restore bright white light so user won't leave items behind
+        if (appState.lightMode === 'selfie') {
+          appState.lightMode = 'standard';
+        }
+
+        const pod = getPodById(b.podId);
+        if (pod) pod.remainingMins = 0;
+
+        syncCountdownTimer();
+        render();
+        showToast(
+          fromSimulation
+            ? '已模擬時間到！進入 5 分鐘免費整理離場緩衝（自動恢復白光）'
+            : '訓練時段已到！提供 5 分鐘免費緩衝離場，燈光已切回白光',
+          'warn'
+        );
+      }
+
       function syncCountdownTimer() {
         if (activeTimerId !== null) {
           clearInterval(activeTimerId);
           activeTimerId = null;
         }
 
-        if (
-          appState.activeBooking &&
-          appState.isDoorUnlocked &&
-          appState.activeBooking.remainingSeconds > 0
-        ) {
-          activeTimerId = setInterval(() => {
-            if (!appState.activeBooking || !appState.isDoorUnlocked) {
+        if (!appState.activeBooking || !appState.isDoorUnlocked) return;
+
+        activeTimerId = setInterval(() => {
+          const b = appState.activeBooking;
+          if (!b || !appState.isDoorUnlocked) {
+            syncCountdownTimer();
+            return;
+          }
+
+          // Case A: In 5-minute free grace period
+          if (b.inGracePeriod) {
+            if (b.graceRemainingSeconds <= 1) {
+              b.graceRemainingSeconds = 0;
               syncCountdownTimer();
+              finishWorkoutAndLeave(true);
               return;
             }
+            b.graceRemainingSeconds -= 1;
+            const graceEl = document.getElementById('graceCountdownDigits');
+            if (graceEl) graceEl.textContent = formatTime(b.graceRemainingSeconds);
+            const shortcutEl = document.getElementById('shortcutCountdownDigits');
+            if (shortcutEl) shortcutEl.textContent = `緩衝 ${formatTime(b.graceRemainingSeconds)}`;
+            return;
+          }
 
-            if (appState.activeBooking.remainingSeconds <= 1) {
-              appState.activeBooking.remainingSeconds = 0;
-              const pod = getPodById(appState.activeBooking.podId);
-              if (pod) pod.remainingMins = 0;
-              syncCountdownTimer();
-              render();
-              showToast('訓練時段已結束，請收拾物品並點擊結束離場', 'warn');
-              return;
-            }
+          // Case B: Regular training countdown
+          if (b.remainingSeconds <= 1) {
+            enterGracePeriod(false);
+            return;
+          }
 
-            appState.activeBooking.remainingSeconds -= 1;
-            const pod = getPodById(appState.activeBooking.podId);
-            if (pod) {
-              pod.remainingMins = Math.max(1, Math.ceil(appState.activeBooking.remainingSeconds / 60));
-            }
+          const wasAboveFiveMins = b.remainingSeconds > ENDING_SOON_SECONDS;
+          b.remainingSeconds -= 1;
+          const pod = getPodById(b.podId);
+          if (pod) {
+            pod.remainingMins = Math.max(1, Math.ceil(b.remainingSeconds / 60));
+          }
 
-            const formatted = formatTime(appState.activeBooking.remainingSeconds);
-            const timerEl = document.getElementById('liveCountdownDigits');
-            if (timerEl) timerEl.textContent = formatted;
+          // Crossing the 5-minute threshold triggers ending-soon banner
+          if (wasAboveFiveMins && b.remainingSeconds <= ENDING_SOON_SECONDS) {
+            render();
+            showToast('⏰ 訓練剩餘 5 分鐘！可選擇加時 15 分鐘或準備收操', 'warn');
+            return;
+          }
 
-            const shortcutTimerEl = document.getElementById('shortcutCountdownDigits');
-            if (shortcutTimerEl) shortcutTimerEl.textContent = formatted;
+          const formatted = formatTime(b.remainingSeconds);
+          const timerEl = document.getElementById('liveCountdownDigits');
+          if (timerEl) timerEl.textContent = formatted;
+          const shortcutEl = document.getElementById('shortcutCountdownDigits');
+          if (shortcutEl) shortcutEl.textContent = formatted;
 
-            const barEl = document.getElementById('liveCountdownBar');
-            if (barEl && appState.activeBooking.totalSeconds > 0) {
-              const pct = Math.max(0, Math.min(100, (appState.activeBooking.remainingSeconds / appState.activeBooking.totalSeconds) * 100));
-              barEl.style.width = `${pct}%`;
-            }
-          }, 1000);
-        }
+          const barEl = document.getElementById('liveCountdownBar');
+          if (barEl && b.totalSeconds > 0) {
+            const pct = Math.max(0, Math.min(100, (b.remainingSeconds / b.totalSeconds) * 100));
+            barEl.style.width = `${pct}%`;
+          }
+        }, 1000);
       }
 
       // =========================================================
@@ -481,54 +727,140 @@
         if (scrollEl) scrollEl.scrollTop = 0;
       }
 
-      function requestOpenBooking(podId) {
+      function openBookingSheet(podId, preferredMode = 'auto') {
         const pod = getPodById(podId);
-        if (!pod || pod.status !== 'available') return;
+        if (!pod) return;
 
-        // Guard against accidental double booking
-        if (appState.activeBooking) {
-          if (appState.isDoorUnlocked) {
-            appState.confirmDialog = { type: 'already-training' };
-          } else {
-            appState.confirmDialog = { type: 'switch-booking', targetPodId: podId };
-          }
-          render();
-          return;
-        }
+        const canBookNow = pod.status === 'available' && !appState.activeBooking;
+        let mode = preferredMode === 'later' ? 'later' : canBookNow ? 'now' : 'later';
 
+        // If user has an un-unlocked booking and tapped "now" on another available pod,
+        // offer later slot directly inside the sheet (they can also cancel current in My Pod)
         appState.bookingSheetPodId = podId;
+        appState.bookingMode = mode;
         appState.bookingDraftDuration = 30;
+
+        // Choose default day & first available slot
+        let draftDay = 'today';
+        let defaultSlot = pickDefaultSlotForDraft(pod, 'today', appState.bookingDraftDuration);
+        if (defaultSlot === null) {
+          draftDay = 'tomorrow';
+          defaultSlot = pickDefaultSlotForDraft(pod, 'tomorrow', appState.bookingDraftDuration);
+        }
+        appState.bookingDraftDay = draftDay;
+        appState.bookingDraftSlotMins = defaultSlot;
         render();
       }
 
-      function cancelCurrentBooking(silent = false) {
-        if (!appState.activeBooking || appState.isDoorUnlocked) return;
-        const cancelled = appState.activeBooking;
-        const pod = getPodById(cancelled.podId);
-        if (pod && pod.status === 'reserved') {
-          pod.status = 'available';
-          pod.remainingMins = 0;
+      function setBookingMode(mode) {
+        const pod = getPodById(appState.bookingSheetPodId);
+        if (!pod) return;
+        if (mode === 'now' && (pod.status !== 'available' || appState.activeBooking)) {
+          showToast(
+            appState.activeBooking
+              ? '您目前已有進行中的包廂，請選擇「預約之後時段」'
+              : '此包廂目前非空閒狀態，請選擇「預約之後時段」',
+            'warn'
+          );
+          return;
         }
-        let refundNote = '';
-        if (cancelled.usedVipCredit) {
-          appState.vipCredits += 1;
-          refundNote = '，已退還 1 次 VIP 額度';
+        appState.bookingMode = mode;
+        if (mode === 'later' && appState.bookingDraftSlotMins === null) {
+          appState.bookingDraftSlotMins = pickDefaultSlotForDraft(pod, appState.bookingDraftDay, appState.bookingDraftDuration);
         }
-        appState.activeBooking = null;
-        appState.isDoorUnlocked = false;
-        appState.coachRequestStatus = 'idle';
-        appState.coachRequestMeta = null;
-        appState.confirmDialog = null;
-        syncCountdownTimer();
         render();
-        if (!silent) {
-          showToast(`已取消 ${cancelled.podId} 預約${refundNote}`);
+      }
+
+      function setBookingDay(dayKey) {
+        const pod = getPodById(appState.bookingSheetPodId);
+        if (!pod) return;
+        appState.bookingDraftDay = dayKey;
+        appState.bookingDraftSlotMins = pickDefaultSlotForDraft(pod, dayKey, appState.bookingDraftDuration);
+        render();
+      }
+
+      function setBookingDuration(mins) {
+        const pod = getPodById(appState.bookingSheetPodId);
+        appState.bookingDraftDuration = mins;
+        if (pod && appState.bookingMode === 'later') {
+          const slots = getSlotsForPod(pod, appState.bookingDraftDay, mins);
+          const stillValid = slots.some(
+            (s) => s.startMinutes === appState.bookingDraftSlotMins && s.status === 'available'
+          );
+          if (!stillValid) {
+            const firstFree = slots.find((s) => s.status === 'available');
+            appState.bookingDraftSlotMins = firstFree ? firstFree.startMinutes : null;
+          }
         }
+        render();
       }
 
       function confirmBooking() {
         const pod = getPodById(appState.bookingSheetPodId);
-        if (!pod || pod.status !== 'available') return;
+        if (!pod) return;
+
+        // -----------------------------------------------------
+        // MODE A: Schedule a Future Time Slot (Today Later / Tomorrow)
+        // -----------------------------------------------------
+        if (appState.bookingMode === 'later') {
+          if (appState.bookingDraftSlotMins === null) {
+            showToast('請先選擇一個可預約的時段', 'warn');
+            return;
+          }
+
+          let usedVipCredit = false;
+          let paySummary = '';
+          if (appState.userRole === 'vip' && appState.vipCredits > 0) {
+            appState.vipCredits -= 1;
+            usedVipCredit = true;
+            paySummary = 'VIP 免費額度（NT$ 0）';
+          } else {
+            paySummary = `單次加購 NT$ 60（${appState.bookingPayMethod}）`;
+          }
+
+          const startM = appState.bookingDraftSlotMins;
+          const endM = startM + appState.bookingDraftDuration;
+          const entry = {
+            id: `sch-${Date.now()}`,
+            podId: pod.id,
+            podName: pod.name,
+            shortName: pod.shortName,
+            categoryLabel: pod.categoryLabel,
+            dayKey: appState.bookingDraftDay,
+            dayLabel: getDayLabel(appState.bookingDraftDay),
+            dateStr: getDateFormatted(appState.bookingDraftDay),
+            startMinutes: startM,
+            startLabel: formatMinsToClock(startM),
+            endLabel: formatMinsToClock(endM),
+            durationMins: appState.bookingDraftDuration,
+            lockerCode: randomLockerCode(),
+            usedVipCredit,
+            paymentSummary: paySummary,
+            equipment: pod.equipment,
+            guideSteps: pod.guideSteps,
+            mistakes: pod.mistakes
+          };
+
+          appState.upcomingBookings.push(entry);
+          appState.upcomingBookings.sort((a, b) => {
+            const dayDiff = (a.dayKey === 'today' ? 0 : 1) - (b.dayKey === 'today' ? 0 : 1);
+            return dayDiff !== 0 ? dayDiff : a.startMinutes - b.startMinutes;
+          });
+
+          appState.bookingSheetPodId = null;
+          // If user has no active booking, bring them to My Pod so they see their scheduled card immediately
+          if (!appState.activeBooking) {
+            appState.activeTab = 'mypod';
+          }
+          render();
+          showToast(`已預約 ${entry.dayLabel} ${entry.startLabel} ${pod.id}！已加入「我的包廂」行程`, 'success');
+          return;
+        }
+
+        // -----------------------------------------------------
+        // MODE B: Immediate Check-In Booking (Now)
+        // -----------------------------------------------------
+        if (pod.status !== 'available' || appState.activeBooking) return;
 
         let usedVipCredit = false;
         let paySummary = '';
@@ -553,6 +885,9 @@
           durationMins: appState.bookingDraftDuration,
           totalSeconds: totalSec,
           remainingSeconds: totalSec,
+          inGracePeriod: false,
+          graceRemainingSeconds: GRACE_PERIOD_SECONDS,
+          extendedCount: 0,
           lockerCode: '#4829',
           usedVipCredit,
           paymentSummary: paySummary,
@@ -577,6 +912,93 @@
         showToast(`已保留 ${pod.name}！至門口點開鎖即開始倒數`, 'success');
       }
 
+      function checkInUpcomingBooking(scheduleId) {
+        if (appState.activeBooking) {
+          showToast('請先結束目前的包廂訓練，再報到下一場預約', 'warn');
+          return;
+        }
+        const idx = appState.upcomingBookings.findIndex((u) => u.id === scheduleId);
+        if (idx === -1) return;
+        const item = appState.upcomingBookings[idx];
+        const pod = getPodById(item.podId);
+
+        // Promote scheduled booking into active pre-entry booking (for demo & on-time arrival)
+        appState.upcomingBookings.splice(idx, 1);
+        if (pod) {
+          pod.status = 'reserved';
+          pod.remainingMins = item.durationMins;
+        }
+
+        const totalSec = item.durationMins * 60;
+        appState.activeBooking = {
+          podId: item.podId,
+          podName: item.podName,
+          shortName: item.shortName,
+          categoryLabel: item.categoryLabel,
+          durationMins: item.durationMins,
+          totalSeconds: totalSec,
+          remainingSeconds: totalSec,
+          inGracePeriod: false,
+          graceRemainingSeconds: GRACE_PERIOD_SECONDS,
+          extendedCount: 0,
+          lockerCode: item.lockerCode,
+          usedVipCredit: item.usedVipCredit,
+          paymentSummary: item.paymentSummary,
+          equipment: item.equipment,
+          guideSteps: item.guideSteps,
+          mistakes: item.mistakes
+        };
+
+        appState.isDoorUnlocked = false;
+        appState.lightMode = 'standard';
+        appState.temp = 22;
+        appState.coachRequestStatus = 'idle';
+        appState.coachRequestMeta = null;
+        appState.activeTab = 'mypod';
+        syncCountdownTimer();
+        render();
+        const scrollEl = document.getElementById('appScrollArea');
+        if (scrollEl) scrollEl.scrollTop = 0;
+        showToast(`已報到 ${item.podName}！走到門口即可點擊開鎖進場`, 'success');
+      }
+
+      function cancelUpcomingBooking(scheduleId) {
+        const idx = appState.upcomingBookings.findIndex((u) => u.id === scheduleId);
+        if (idx === -1) return;
+        const removed = appState.upcomingBookings.splice(idx, 1)[0];
+        let refundText = '';
+        if (removed.usedVipCredit) {
+          appState.vipCredits += 1;
+          refundText = '，已退還 1 次 VIP 額度';
+        }
+        appState.confirmDialog = null;
+        render();
+        showToast(`已取消 ${removed.dayLabel} ${removed.startLabel} ${removed.podId}${refundText}`);
+      }
+
+      function cancelCurrentBooking() {
+        if (!appState.activeBooking || appState.isDoorUnlocked) return;
+        const cancelled = appState.activeBooking;
+        const pod = getPodById(cancelled.podId);
+        if (pod && pod.status === 'reserved') {
+          pod.status = 'available';
+          pod.remainingMins = 0;
+        }
+        let refundNote = '';
+        if (cancelled.usedVipCredit) {
+          appState.vipCredits += 1;
+          refundNote = '，已退還 1 次 VIP 額度';
+        }
+        appState.activeBooking = null;
+        appState.isDoorUnlocked = false;
+        appState.coachRequestStatus = 'idle';
+        appState.coachRequestMeta = null;
+        appState.confirmDialog = null;
+        syncCountdownTimer();
+        render();
+        showToast(`已取消 ${cancelled.podId} 預約${refundNote}`);
+      }
+
       function unlockDoor() {
         if (!appState.activeBooking || appState.isDoorUnlocked) return;
         appState.isDoorUnlocked = true;
@@ -590,7 +1012,54 @@
         showToast('門禁已開鎖並反鎖！開始計時，環控功能已啟用', 'success');
       }
 
-      function finishWorkoutAndLeave() {
+      function extendActiveBooking(extraMins = 15) {
+        const check = canExtendCurrentBooking(extraMins);
+        if (!check.ok) {
+          showToast(`無法加時：${check.reason}`, 'warn');
+          return;
+        }
+        const b = appState.activeBooking;
+        const addSec = extraMins * 60;
+        b.durationMins += extraMins;
+        b.totalSeconds += addSec;
+        b.remainingSeconds = (b.inGracePeriod ? 0 : b.remainingSeconds) + addSec;
+        b.inGracePeriod = false;
+        b.graceRemainingSeconds = GRACE_PERIOD_SECONDS;
+        b.extendedCount = (b.extendedCount || 0) + 1;
+
+        const pod = getPodById(b.podId);
+        if (pod) {
+          pod.remainingMins = Math.max(1, Math.ceil(b.remainingSeconds / 60));
+        }
+
+        syncCountdownTimer();
+        render();
+        showToast(`已成功加時 ${extraMins} 分鐘（共 ${b.durationMins} 分鐘）！`, 'success');
+      }
+
+      function simulateJumpToFiveMins() {
+        const b = appState.activeBooking;
+        if (!b || !appState.isDoorUnlocked) return;
+        b.inGracePeriod = false;
+        b.remainingSeconds = 299; // 04:59
+        const pod = getPodById(b.podId);
+        if (pod) pod.remainingMins = 5;
+        syncCountdownTimer();
+        render();
+        showToast('⏰ 模擬剩餘 5 分鐘提醒！可測試「加時 15 分鐘」或準備離場', 'warn');
+      }
+
+      function simulateTimeUp() {
+        if (!appState.activeBooking || !appState.isDoorUnlocked) return;
+        enterGracePeriod(true);
+      }
+
+      function simulateGraceEnd() {
+        if (!appState.activeBooking || !appState.activeBooking.inGracePeriod) return;
+        finishWorkoutAndLeave(true);
+      }
+
+      function finishWorkoutAndLeave(autoEnded = false) {
         if (!appState.activeBooking) return;
         const finished = appState.activeBooking;
         const pod = getPodById(finished.podId);
@@ -599,19 +1068,17 @@
           pod.remainingMins = 0;
         }
 
-        // Automatically record the completed workout so user never loses it
         const recordId = `rec-${Date.now()}`;
         const elapsedSecs = Math.max(60, finished.totalSeconds - finished.remainingSeconds);
-        const displayMins = finished.durationMins;
 
         appState.records.unshift({
           id: recordId,
-          date: getTodayFormatted(),
+          date: getDateFormatted('today'),
           time: getNowClock(),
           podId: finished.podId,
           podName: finished.podName,
           categoryLabel: finished.categoryLabel,
-          durationMins: displayMins,
+          durationMins: finished.durationMins,
           elapsedMins: Math.max(1, Math.round(elapsedSecs / 60)),
           moodLabel: null,
           hasSelfieCard: false,
@@ -620,11 +1087,13 @@
 
         appState.postWorkoutSession = {
           recordId,
-          date: getTodayFormatted(),
+          date: getDateFormatted('today'),
           podId: finished.podId,
           podName: finished.podName,
           categoryLabel: finished.categoryLabel,
-          durationMins: displayMins,
+          durationMins: finished.durationMins,
+          lockerCode: finished.lockerCode,
+          autoEnded,
           selfieTaken: false,
           feedbackSubmitted: false
         };
@@ -632,16 +1101,23 @@
 
         appState.activeBooking = null;
         appState.isDoorUnlocked = false;
+        appState.lightMode = 'standard';
         appState.coachRequestStatus = 'idle';
         appState.coachRequestMeta = null;
         appState.confirmDialog = null;
+        appState.lockerChecked = false;
         appState.activeTab = 'records';
 
         syncCountdownTimer();
         render();
         const scrollEl = document.getElementById('appScrollArea');
         if (scrollEl) scrollEl.scrollTop = 0;
-        showToast(`已結束訓練！${finished.podId} 已通知清消，紀錄已自動保存`, 'success');
+        showToast(
+          autoEnded
+            ? `緩衝時間結束，系統已自動結算並將 ${finished.podId} 轉為待清消`
+            : `離場完成！${finished.podId} 已通知清消，紀錄已自動保存`,
+          autoEnded ? 'warn' : 'success'
+        );
       }
 
       function callCoach(helpType) {
@@ -728,7 +1204,7 @@
       }
 
       // =========================================================
-      // Tab 1: Booking
+      // Tab 1: Booking (Supports Immediate & Future Time Slots)
       // =========================================================
       function renderTab1Booking(animateClass) {
         const filters = [
@@ -743,26 +1219,56 @@
           (p) => appState.activeFilter === 'all' || p.category === appState.activeFilter
         );
 
+        const nextUpcoming = getNextUpcomingBooking();
+
+        // Active Booking Shortcut Bar
+        const activePhase = getActivePhase();
         const activeShortcutHtml = appState.activeBooking
           ? `
-            <button data-action="switch-tab" data-tab="mypod" class="w-full text-left rounded-2xl p-3 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 flex items-center justify-between gap-2 transition active:scale-[0.99]">
+            <button data-action="switch-tab" data-tab="mypod" class="w-full text-left rounded-2xl p-3 ${activePhase === 'grace' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'} text-white shadow-md flex items-center justify-between gap-2 transition active:scale-[0.99]">
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-200 led-breath flex-shrink-0"></span>
+                <span class="w-2.5 h-2.5 rounded-full ${activePhase === 'grace' ? 'bg-amber-200 led-amber' : 'bg-emerald-200 led-breath'} flex-shrink-0"></span>
                 <div class="min-w-0">
                   <div class="text-xs font-extrabold truncate">
-                    ${appState.isDoorUnlocked ? '訓練進行中' : '已保留包廂'}：${appState.activeBooking.podName}
-                  </div>
-                  <div class="text-[11px] text-emerald-100">
                     ${
-                      appState.isDoorUnlocked
-                        ? `剩餘 <span id="shortcutCountdownDigits" class="font-extrabold tabular-nums">${formatTime(appState.activeBooking.remainingSeconds)}</span>・點擊管理環控與門禁`
-                        : '尚未開鎖進場・點擊查看門禁與置物櫃密碼'
+                      activePhase === 'grace'
+                        ? '緩衝離場中'
+                        : appState.isDoorUnlocked
+                        ? '訓練進行中'
+                        : '已保留包廂'
+                    }：${appState.activeBooking.podName}
+                  </div>
+                  <div class="text-[11px] text-white/90">
+                    ${
+                      activePhase === 'grace'
+                        ? `<span id="shortcutCountdownDigits" class="font-extrabold tabular-nums">緩衝 ${formatTime(appState.activeBooking.graceRemainingSeconds)}</span>・請確認取物離場`
+                        : appState.isDoorUnlocked
+                        ? `剩餘 <span id="shortcutCountdownDigits" class="font-extrabold tabular-nums">${formatTime(appState.activeBooking.remainingSeconds)}</span>・仍可預約之後時段`
+                        : '尚未開鎖進場・點擊查看門禁密碼'
                     }
                   </div>
                 </div>
               </div>
               <span class="px-2.5 py-1.5 rounded-xl bg-white/15 text-xs font-extrabold whitespace-nowrap flex items-center gap-1 flex-shrink-0">
-                我的包廂 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                回包廂 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </button>
+          `
+          : '';
+
+        // Upcoming Scheduled Bookings Shortcut
+        const upcomingShortcutHtml = nextUpcoming
+          ? `
+            <button data-action="switch-tab" data-tab="mypod" class="w-full text-left rounded-xl px-3 py-2.5 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200 text-indigo-950 flex items-center justify-between gap-2 transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600 flex-shrink-0"></i>
+                <div class="text-[11.5px] font-bold truncate">
+                  接下來的預約：${nextUpcoming.dayLabel} ${nextUpcoming.startLabel} ${nextUpcoming.podId}
+                  ${appState.upcomingBookings.length > 1 ? `（共 ${appState.upcomingBookings.length} 筆）` : ''}
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold text-indigo-700 whitespace-nowrap flex items-center gap-0.5 flex-shrink-0">
+                查看 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
               </span>
             </button>
           `
@@ -773,34 +1279,67 @@
             const cat = CATEGORY_META[pod.category] || CATEGORY_META.upper;
             const isAvailable = pod.status === 'available';
             const isMine = appState.activeBooking && appState.activeBooking.podId === pod.id;
-            const isMuted = pod.status === 'in-use' && !isMine || pod.status === 'cleaning';
+            const hasActiveSession = Boolean(appState.activeBooking);
+            const podUpcomingCount = getUpcomingCountForPod(pod.id);
 
             let statusBadge = '';
-            let actionButton = '';
+            let footerNote = '';
+            let actionButtons = '';
 
             if (isMine) {
               statusBadge = `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold whitespace-nowrap">${appState.isDoorUnlocked ? '您使用中' : '您已預約'}</span>`;
-              actionButton = `<button data-action="switch-tab" data-tab="mypod" class="min-h-[38px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition active:scale-95">前往包廂</button>`;
-            } else if (isAvailable) {
+              footerNote = '可點此續訂稍後或明天時段';
+              actionButtons = `
+                <div class="flex items-center gap-1.5">
+                  <button data-action="open-booking-later" data-pod-id="${pod.id}" class="min-h-[36px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold transition">訂稍後</button>
+                  <button data-action="switch-tab" data-tab="mypod" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">回包廂</button>
+                </div>
+              `;
+            } else if (isAvailable && !hasActiveSession) {
               statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>可立即進場</span>`;
-              actionButton = `<button data-action="open-booking" data-pod-id="${pod.id}" class="min-h-[38px] px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm shadow-orange-500/25 transition active:scale-95">立即預約</button>`;
+              footerNote = '可立即進場或預約之後時段';
+              actionButtons = `
+                <div class="flex items-center gap-1.5">
+                  <button data-action="open-booking-later" data-pod-id="${pod.id}" class="min-h-[38px] px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition active:scale-95">訂之後</button>
+                  <button data-action="open-booking-now" data-pod-id="${pod.id}" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm shadow-orange-500/25 transition active:scale-95">立即預約</button>
+                </div>
+              `;
+            } else if (isAvailable && hasActiveSession) {
+              statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>目前空閒</span>`;
+              footerNote = '訓練中可直接預約今天稍後／明天';
+              actionButtons = `
+                <button data-action="open-booking-later" data-pod-id="${pod.id}" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1 transition active:scale-95">
+                  <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-orange-400"></i> 預約之後時段
+                </button>
+              `;
             } else if (pod.status === 'in-use') {
               statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold whitespace-nowrap">使用中｜剩 ${pod.remainingMins} 分</span>`;
-              actionButton = `<button disabled class="min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-200/80 text-slate-500 text-xs font-bold cursor-not-allowed">使用中</button>`;
+              footerNote = `約 ${pod.remainingMins} 分後釋出・可先預約稍後時段`;
+              actionButtons = `
+                <button data-action="open-booking-later" data-pod-id="${pod.id}" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1 transition active:scale-95">
+                  <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-orange-400"></i> 預約之後時段
+                </button>
+              `;
             } else {
               statusBadge = `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold whitespace-nowrap">清消整理中</span>`;
-              actionButton = `<button disabled class="min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-200/80 text-slate-500 text-xs font-bold cursor-not-allowed">清消中</button>`;
+              footerNote = '清消約 10 分鐘・可先預約稍後時段';
+              actionButtons = `
+                <button data-action="open-booking-later" data-pod-id="${pod.id}" class="min-h-[38px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1 transition active:scale-95">
+                  <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-orange-400"></i> 預約之後時段
+                </button>
+              `;
             }
 
             return `
-              <article class="relative overflow-hidden rounded-2xl border transition ${isMuted ? 'bg-slate-50/80 border-slate-200/80 opacity-80' : 'bg-white border-slate-200 shadow-sm'}">
-                <div class="absolute left-0 top-0 bottom-0 w-1 ${isMuted ? 'bg-slate-300' : cat.bar}"></div>
+              <article class="relative overflow-hidden rounded-2xl border bg-white border-slate-200 shadow-sm transition">
+                <div class="absolute left-0 top-0 bottom-0 w-1 ${cat.bar}"></div>
                 <div class="pl-4 pr-3.5 py-3.5 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
                         <span class="px-1.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold tracking-wide">${pod.id}</span>
                         <h3 class="text-[15px] font-extrabold text-slate-900 truncate">${pod.shortName}</h3>
+                        ${podUpcomingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">已訂 ${podUpcomingCount}</span>` : ''}
                       </div>
                       <div class="text-xs font-semibold text-slate-500 mt-1">${pod.targetMuscles}</div>
                     </div>
@@ -814,10 +1353,8 @@
                   </div>
 
                   <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span class="text-[11px] text-slate-500 font-medium">
-                      ${isAvailable ? '開鎖後才開始倒數計時' : isMine ? '已為您保留專屬時段' : pod.status === 'cleaning' ? '駐點人員清消完成即開放' : `預計約 ${pod.remainingMins} 分鐘後釋出`}
-                    </span>
-                    ${actionButton}
+                    <span class="text-[11px] text-slate-500 font-medium">${footerNote}</span>
+                    ${actionButtons}
                   </div>
                 </div>
               </article>
@@ -839,14 +1376,14 @@
                 </span>
               </div>
               <p class="text-[13.5px] leading-snug font-semibold text-slate-100">
-                Hi Ken！免排隊搶器材，選擇想練的肌群包廂即可立即進場。
+                Hi Ken！可立即進場免排隊，也能隨時預約今天稍後或明天的訓練時段。
               </p>
             </div>
 
-            <!-- Active Booking Shortcut (Always visible if user has a booking) -->
             ${activeShortcutHtml}
+            ${upcomingShortcutHtml}
 
-            <!-- Shared Perks Strip (De-duplicated from individual pod cards) -->
+            <!-- Shared Perks Strip -->
             <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-50/80 border border-orange-200/70 text-[11px] text-orange-900 font-semibold">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-orange-500 flex-shrink-0"></i>
               <span>全艙標配：獨立恆溫空調・電子密碼置物櫃・乾爽濕紙巾／吹風機</span>
@@ -857,7 +1394,7 @@
               <div class="flex items-center justify-between mb-1.5 px-0.5">
                 <span class="text-xs font-extrabold text-slate-900">想練哪個部位？</span>
                 <span class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 即時狀態
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 即時與預訂同步
                 </span>
               </div>
               <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -881,11 +1418,86 @@
       }
 
       // =========================================================
-      // Tab 2: My Pod (Clear 2-Phase Flow: Pre-Entry vs In-Pod)
+      // Shared Upcoming Bookings Section (Used in Tab 2)
+      // =========================================================
+      function renderUpcomingBookingsSection() {
+        if (appState.upcomingBookings.length === 0) return '';
+        const hasActive = Boolean(appState.activeBooking);
+
+        return `
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600"></i>
+                接下來的預約（${appState.upcomingBookings.length} 筆）
+              </span>
+              <button data-action="switch-tab" data-tab="booking" class="text-[11px] font-bold text-orange-600 hover:underline">
+                + 再約一場
+              </button>
+            </div>
+            <div class="space-y-2">
+              ${appState.upcomingBookings
+                .map(
+                  (u) => `
+                    <div class="bg-white border border-indigo-200/80 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">
+                            ${u.dayLabel} ${u.startLabel} – ${u.endLabel}
+                          </span>
+                          <div class="text-sm font-extrabold text-slate-900 mt-1">${u.podName}（${u.durationMins} 分鐘）</div>
+                          <div class="text-[11px] text-slate-500 mt-0.5">${u.paymentSummary}・預配置物櫃 ${u.lockerCode}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 pt-1">
+                        ${
+                          hasActive
+                            ? `<div class="flex-1 py-2 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 font-semibold text-center">
+                                目前包廂離場後即可報到
+                              </div>`
+                            : `<button data-action="checkin-upcoming" data-schedule-id="${u.id}" class="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition active:scale-95">
+                                模擬時間到・立即報到
+                              </button>`
+                        }
+                        <button data-action="ask-cancel-upcoming" data-schedule-id="${u.id}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-600 hover:text-red-700 text-xs font-bold transition">
+                          取消
+                        </button>
+                      </div>
+                    </div>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // Tab 2: My Pod (Pre-Entry / Training / Ending-Soon / Grace)
       // =========================================================
       function renderTab2MyPod(animateClass) {
         const booking = appState.activeBooking;
+        const upcomingHtml = renderUpcomingBookingsSection();
+
+        // Empty state (no active session)
         if (!booking) {
+          if (appState.upcomingBookings.length > 0) {
+            return `
+              <div class="space-y-3.5 ${animateClass}">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 text-center space-y-2.5 shadow-sm">
+                  <div class="w-11 h-11 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="door-open" class="w-5 h-5"></i>
+                  </div>
+                  <div class="text-sm font-extrabold text-slate-900">目前尚無進行中的包廂</div>
+                  <p class="text-xs text-slate-500">下方是您已預約的未來時段，或也可以立即挑選現在空閒的包廂進場。</p>
+                  <button data-action="switch-tab" data-tab="booking" class="min-h-[40px] px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm transition active:scale-95">
+                    查看即時空閒包廂
+                  </button>
+                </div>
+                ${upcomingHtml}
+              </div>
+            `;
+          }
+
           return `
             <div class="h-full flex flex-col items-center justify-center text-center px-4 py-10 ${animateClass}">
               <div class="w-16 h-16 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4 shadow-sm">
@@ -893,27 +1505,26 @@
               </div>
               <h2 class="text-base font-extrabold text-slate-900 mb-1.5">目前尚未預約訓練包廂</h2>
               <p class="text-xs text-slate-500 leading-relaxed mb-5 max-w-[260px]">
-                進入館內不想排隊等器材？先選一間空閒包廂，走到門口一鍵開鎖即可開始訓練。
+                可立即挑選空閒包廂進場，或先預約今天稍後與明天的專屬訓練時段。
               </p>
               <button data-action="switch-tab" data-tab="booking" class="min-h-[44px] px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-md shadow-orange-500/25 flex items-center gap-2 transition active:scale-95">
                 <i data-lucide="compass" class="w-4 h-4"></i>
-                挑選空閒包廂
+                前往預約包廂
               </button>
             </div>
           `;
         }
 
         const unlocked = appState.isDoorUnlocked;
+        const phase = getActivePhase();
         const isSelfieLight = appState.lightMode === 'selfie';
-        const isTimeUp = unlocked && booking.remainingSeconds <= 0;
 
         // -------------------------------------------------------
-        // PHASE 1: Reserved, NOT YET UNLOCKED (Focus purely on entering)
+        // PHASE 1: Reserved, NOT YET UNLOCKED
         // -------------------------------------------------------
         if (!unlocked) {
           return `
             <div class="space-y-3.5 ${animateClass}">
-              <!-- Top Arrival Card -->
               <div class="rounded-2xl p-4 text-white bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-slate-700 shadow-lg space-y-3.5">
                 <div class="flex items-start justify-between gap-2">
                   <div>
@@ -925,7 +1536,6 @@
                   </span>
                 </div>
 
-                <!-- Clear 2-Step Arrival Guide -->
                 <div class="rounded-xl bg-white/10 border border-white/10 p-3 space-y-2 text-xs">
                   <div class="flex items-center gap-2.5">
                     <span class="w-5 h-5 rounded-full bg-orange-500 text-white text-[11px] font-extrabold flex items-center justify-center flex-shrink-0">1</span>
@@ -956,7 +1566,6 @@
                 </button>
               </div>
 
-              <!-- Pre-Entry Helpful Preview: 15s Guide (Accessible before entering!) -->
               <button data-action="open-guide" class="w-full text-left bg-white hover:bg-orange-50/40 border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3 transition active:scale-[0.99]">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center flex-shrink-0">
@@ -972,7 +1581,6 @@
                 </span>
               </button>
 
-              <!-- Locked Preview of In-Pod Controls -->
               <div class="bg-white/70 border border-dashed border-slate-300 rounded-2xl p-3.5 space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-extrabold text-slate-700">進場後自動啟用以下艙內功能</span>
@@ -991,7 +1599,8 @@
                 </div>
               </div>
 
-              <!-- Safe Cancel Action (Before Unlock Only) -->
+              ${upcomingHtml}
+
               <button data-action="ask-cancel-booking" class="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-600 hover:text-red-700 text-xs font-bold transition">
                 臨時有事？取消本次預約${booking.usedVipCredit ? '（退還 VIP 額度）' : ''}
               </button>
@@ -1000,16 +1609,72 @@
         }
 
         // -------------------------------------------------------
-        // PHASE 2: UNLOCKED & IN-POD TRAINING
+        // PHASE 2: UNLOCKED & IN-POD (Training / Ending-Soon / Grace)
         // -------------------------------------------------------
         const remainingPct = booking.totalSeconds > 0
           ? Math.max(0, Math.min(100, (booking.remainingSeconds / booking.totalSeconds) * 100))
           : 0;
-
-        // Temperature visual progress (20°C = 0%, 25°C = 100%)
         const tempPct = ((appState.temp - 20) / 5) * 100;
+        const extendCheck = canExtendCurrentBooking(15);
 
-        // Coach Consultation Section (locked when pending/accepted so no duplicate spam)
+        const isEndingSoon = phase === 'ending-soon';
+        const isGrace = phase === 'grace';
+
+        const topCardTheme = isGrace
+          ? 'bg-gradient-to-br from-amber-900 via-orange-950 to-slate-900 border-amber-400/70'
+          : isEndingSoon
+          ? 'bg-gradient-to-br from-slate-900 via-amber-950 to-emerald-950 border-amber-400/60'
+          : 'bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 border-emerald-400/60';
+
+        // Grace / Ending-Soon Alert Block inside Top Card
+        let phaseActionHtml = '';
+        if (isGrace) {
+          phaseActionHtml = `
+            <div class="rounded-xl bg-amber-500/20 border border-amber-300/45 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-100 flex items-center gap-1.5">
+                  <i data-lucide="clock" class="w-4 h-4 text-amber-300"></i> 免費離場緩衝中（不收超時費）
+                </span>
+                <span id="graceCountdownDigits" class="text-sm font-extrabold tabular-nums text-amber-200">
+                  ${formatTime(booking.graceRemainingSeconds)}
+                </span>
+              </div>
+              <ul class="text-[11px] text-amber-100/95 space-y-1 pl-1">
+                <li>• 燈光已自動切回標準白光，方便收拾物品</li>
+                <li>• 請記得取回電子置物櫃 <strong class="text-white">${booking.lockerCode}</strong> 內個人物品</li>
+                <li>• 緩衝歸零將自動結算並通知人員清消包廂</li>
+              </ul>
+              <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <button data-action="extend-15" ${!extendCheck.ok ? 'disabled' : ''} class="min-h-[40px] py-2 px-2 rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-45 text-white text-xs font-extrabold border border-white/20 transition">
+                  ${extendCheck.ok ? '+ 加時 15 分鐘' : '後續已滿'}
+                </button>
+                <button data-action="ask-finish-workout" class="min-h-[40px] py-2 px-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-md transition">
+                  確認取物離場
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (isEndingSoon) {
+          phaseActionHtml = `
+            <div class="rounded-xl bg-amber-500/20 border border-amber-300/40 p-2.5 space-y-2">
+              <div class="text-xs font-bold text-amber-100 flex items-center justify-between gap-2">
+                <span>⏰ 剩餘不到 5 分鐘，時間到享 5 分鐘免費整理緩衝</span>
+              </div>
+              <button data-action="extend-15" ${!extendCheck.ok ? 'disabled' : ''} class="w-full min-h-[38px] py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:bg-white/15 disabled:text-slate-300 text-slate-950 text-xs font-extrabold transition active:scale-[0.99]">
+                ${extendCheck.ok ? '+ 還想再練？立即加時 15 分鐘（免離場）' : `無法加時（${extendCheck.reason}）`}
+              </button>
+            </div>
+          `;
+        } else {
+          phaseActionHtml = `
+            <div class="w-full py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-100 text-xs font-bold flex items-center justify-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
+              <span>門禁已自動反鎖・結束前 5 分鐘會提醒並享 5 分緩衝</span>
+            </div>
+          `;
+        }
+
+        // Coach Consultation Section
         let coachSectionBody = '';
         if (appState.coachRequestStatus === 'pending' && appState.coachRequestMeta) {
           coachSectionBody = `
@@ -1079,27 +1744,31 @@
 
         return `
           <div class="space-y-3.5 ${animateClass}">
-            <!-- Top Smart Access Card (Active Training) -->
-            <div class="rounded-2xl p-4 text-white transition-all duration-300 border ${isTimeUp ? 'bg-gradient-to-br from-amber-900 via-slate-900 to-slate-900 border-amber-400/70' : 'bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 border-emerald-400/60'} shadow-lg ${isSelfieLight ? 'selfie-access-glow' : ''}">
-              <div class="flex items-start justify-between gap-2 mb-3">
+            <!-- Top Smart Access Card -->
+            <div class="rounded-2xl p-4 text-white transition-all duration-300 border ${topCardTheme} shadow-lg ${isSelfieLight ? 'selfie-access-glow' : ''} space-y-3">
+              <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-[11px] font-semibold text-emerald-200/90">訓練進行中</div>
+                  <div class="text-[11px] font-semibold ${isGrace ? 'text-amber-200' : 'text-emerald-200/90'}">
+                    ${isGrace ? '時段結束・免費整理緩衝' : isEndingSoon ? '即將結束・最後 5 分鐘' : '訓練進行中'}
+                  </div>
                   <h2 class="text-lg font-extrabold text-white truncate">${booking.podName}</h2>
                 </div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap flex-shrink-0 ${isTimeUp ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40' : 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/40'}">
-                  <span class="w-2 h-2 rounded-full ${isTimeUp ? 'bg-amber-400' : 'bg-emerald-400 led-breath'}"></span>
-                  ${isTimeUp ? '時段已結束' : '隱私反鎖中'}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap flex-shrink-0 ${isGrace || isEndingSoon ? 'bg-amber-500/25 text-amber-100 border border-amber-400/45' : 'bg-emerald-500/25 text-emerald-100 border border-emerald-400/40'}">
+                  <span class="w-2 h-2 rounded-full ${isGrace || isEndingSoon ? 'bg-amber-400 led-amber' : 'bg-emerald-400 led-breath'}"></span>
+                  ${isGrace ? '免費緩衝中' : isEndingSoon ? '最後 5 分鐘' : '隱私反鎖中'}
                 </span>
               </div>
 
-              <div class="grid grid-cols-3 gap-2 mb-3">
+              <div class="grid grid-cols-3 gap-2">
                 <div class="col-span-2 bg-white/10 border border-white/10 rounded-xl p-2.5 text-center">
-                  <div class="text-[11px] text-slate-200">剩餘時間（共 ${booking.durationMins} 分鐘）</div>
-                  <div id="liveCountdownDigits" class="text-3xl font-extrabold tracking-wider tabular-nums text-white mt-0.5">
+                  <div class="text-[11px] text-slate-200">
+                    ${isGrace ? '訓練時段已結束（緩衝離場）' : `剩餘時間（共 ${booking.durationMins} 分鐘）`}
+                  </div>
+                  <div id="liveCountdownDigits" class="text-3xl font-extrabold tracking-wider tabular-nums ${isGrace ? 'text-amber-300' : 'text-white'} mt-0.5">
                     ${formatTime(booking.remainingSeconds)}
                   </div>
                   <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-2">
-                    <div id="liveCountdownBar" class="h-full ${isTimeUp ? 'bg-amber-400' : 'bg-emerald-400'} rounded-full transition-all duration-500" style="width: ${remainingPct}%"></div>
+                    <div id="liveCountdownBar" class="h-full ${isGrace || isEndingSoon ? 'bg-amber-400' : 'bg-emerald-400'} rounded-full transition-all duration-500" style="width: ${remainingPct}%"></div>
                   </div>
                 </div>
                 <div class="bg-white/10 border border-white/10 rounded-xl p-2.5 flex flex-col items-center justify-center">
@@ -1110,17 +1779,24 @@
                 </div>
               </div>
 
-              ${
-                isTimeUp
-                  ? `<div class="w-full py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-100 text-xs font-bold flex items-center justify-center gap-2">
-                      <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>
-                      <span>時間已到，請整理物品並點擊下方結束離場</span>
-                    </div>`
-                  : `<div class="w-full py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-100 text-xs font-bold flex items-center justify-center gap-2">
-                      <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
-                      <span>門禁已自動反鎖・安心專注訓練與自拍</span>
-                    </div>`
-              }
+              ${phaseActionHtml}
+
+              <!-- Demo Time-Skip Controls (Lets user experience ending flow immediately) -->
+              <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-1.5">
+                <span class="text-[10.5px] font-semibold text-slate-300 whitespace-nowrap">快轉體驗：</span>
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                  ${
+                    !isGrace
+                      ? `
+                        <button data-action="sim-5min" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-bold text-slate-100 transition">剩 5 分提醒</button>
+                        <button data-action="sim-timeup" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-bold text-amber-200 transition">模擬時間到</button>
+                      `
+                      : `
+                        <button data-action="sim-grace-end" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10.5px] font-bold text-amber-200 transition">模擬緩衝結束（自動離場）</button>
+                      `
+                  }
+                </div>
+              </div>
             </div>
 
             <!-- Smart Environment Control Panel -->
@@ -1137,7 +1813,6 @@
                 </span>
               </div>
 
-              <!-- Light Mode -->
               <div class="mb-3.5">
                 <div class="flex items-center justify-between text-xs font-bold mb-1.5">
                   <span class="text-slate-700">燈光模式</span>
@@ -1153,7 +1828,6 @@
                 </div>
               </div>
 
-              <!-- AC Temperature -->
               <div>
                 <div class="flex items-center justify-between text-xs font-bold mb-1.5">
                   <span class="text-slate-700">獨立空調溫度</span>
@@ -1184,7 +1858,6 @@
 
             <!-- Beginner Assistance Card -->
             <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
-              <!-- Full-row clickable 15s guide -->
               <button data-action="open-guide" class="w-full text-left flex items-center justify-between gap-2.5 bg-orange-50 hover:bg-orange-100/70 border border-orange-200 rounded-xl p-3 transition active:scale-[0.99]">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center flex-shrink-0">
@@ -1209,9 +1882,22 @@
               </div>
             </div>
 
-            <!-- Finish Workout & Leave (Opens confirmation modal to prevent accidental taps) -->
-            <button data-action="ask-finish-workout" class="w-full min-h-[46px] py-3 px-4 rounded-2xl ${isTimeUp ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/25' : 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-800'} text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.99]">
-              <i data-lucide="log-out" class="w-4 h-4 ${isTimeUp ? 'text-white' : 'text-orange-500'}"></i>
+            <!-- Upcoming Scheduled Bookings (even while training!) -->
+            ${upcomingHtml}
+
+            <!-- Quick Book Next Slot CTA -->
+            ${
+              appState.upcomingBookings.length === 0
+                ? `<button data-action="switch-tab" data-tab="booking" class="w-full min-h-[42px] py-2.5 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-200 text-indigo-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                    <span>順便預約今天稍後或明天的訓練時段</span>
+                  </button>`
+                : ''
+            }
+
+            <!-- Finish Workout & Leave -->
+            <button data-action="ask-finish-workout" class="w-full min-h-[46px] py-3 px-4 rounded-2xl ${isGrace ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/25' : 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-800'} text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <i data-lucide="log-out" class="w-4 h-4 ${isGrace ? 'text-white' : 'text-orange-500'}"></i>
               <span>結束訓練並離場</span>
             </button>
           </div>
@@ -1219,7 +1905,7 @@
       }
 
       // =========================================================
-      // Tab 3: Records (Unified Post-Workout Wrap-Up Flow)
+      // Tab 3: Records (Checkout Summary + Next Booking Handoff + Wrap-Up)
       // =========================================================
       function renderSelfieCardVisual(meta, isSelfieLight) {
         return `
@@ -1264,17 +1950,33 @@
         const isSelfieLight = appState.lightMode === 'selfie';
         const totalMins = appState.records.reduce((sum, r) => sum + (r.durationMins || 0), 0);
         const selectedMoodObj = MOOD_OPTIONS.find((m) => m.label === appState.selectedMood) || MOOD_OPTIONS[0];
+        const nextUpcoming = getNextUpcomingBooking();
 
         let topSectionHtml = '';
 
         if (session) {
-          // Unified single wrap-up card right after finishing a workout
+          const nextHandoffHtml = nextUpcoming
+            ? `
+              <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-extrabold text-indigo-700">下一場預約已銜接</div>
+                  <div class="text-xs font-extrabold text-slate-900 truncate mt-0.5">
+                    ${nextUpcoming.dayLabel} ${nextUpcoming.startLabel}｜${nextUpcoming.podName}
+                  </div>
+                </div>
+                <button data-action="switch-tab" data-tab="mypod" class="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold whitespace-nowrap flex-shrink-0">
+                  前往報到 ›
+                </button>
+              </div>
+            `
+            : '';
+
           topSectionHtml = `
             <div class="bg-white border-2 ${session.feedbackSubmitted ? 'border-emerald-300' : 'border-orange-300'} rounded-2xl p-4 shadow-sm space-y-3.5">
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${session.feedbackSubmitted ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}">
-                    ${session.feedbackSubmitted ? '✓ 已完成本次完訓打卡' : '剛剛完成・紀錄已自動保存'}
+                    ${session.feedbackSubmitted ? '✓ 已完成本次離場打卡' : session.autoEnded ? '緩衝結束・系統已自動離場結算' : '已完成離場結算・紀錄自動保存'}
                   </span>
                   <h2 class="text-base font-extrabold text-slate-900 mt-1">${session.podName} · ${session.durationMins} 分鐘</h2>
                 </div>
@@ -1285,7 +1987,17 @@
                 }
               </div>
 
-              <!-- Optional Selfie Card inside the same flow -->
+              <!-- Transparent Checkout Settlement Summary -->
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11.5px] text-slate-700">
+                <div class="font-extrabold text-slate-900 text-xs mb-1">離場系統已完成以下處理：</div>
+                <div class="flex items-start gap-2"><span class="text-emerald-600 font-bold flex-shrink-0">✓</span><span>門禁權限解除，<strong>${session.podId}</strong> 已派單駐點人員清消</span></div>
+                <div class="flex items-start gap-2"><span class="text-emerald-600 font-bold flex-shrink-0">✓</span><span>燈光與空調自動復歸待機，<strong>無額外超時費用（NT$ 0）</strong></span></div>
+                <div class="flex items-start gap-2"><span class="text-emerald-600 font-bold flex-shrink-0">✓</span><span>如遺留物品於置物櫃 <strong>${session.lockerCode}</strong>，3 分鐘內可洽櫃台協助開櫃</span></div>
+              </div>
+
+              ${nextHandoffHtml}
+
+              <!-- Optional Selfie Card -->
               ${
                 session.selfieTaken
                   ? `
@@ -1337,10 +2049,9 @@
             </div>
           `;
         } else {
-          // Normal Records Dashboard when no active post-workout wrap-up
           const previewMeta = appState.activeBooking
-            ? { date: getTodayFormatted(), podName: appState.activeBooking.podName, durationMins: appState.activeBooking.durationMins }
-            : { date: getTodayFormatted(), podName: 'A02 上肢推拉艙', durationMins: 30 };
+            ? { date: getDateFormatted('today'), podName: appState.activeBooking.podName, durationMins: appState.activeBooking.durationMins }
+            : { date: getDateFormatted('today'), podName: 'A02 上肢推拉艙', durationMins: 30 };
 
           topSectionHtml = `
             <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-4 text-white shadow-md space-y-3">
@@ -1364,7 +2075,6 @@
               </div>
             </div>
 
-            <!-- Optional Selfie Card Preview Experience -->
             <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div>
@@ -1384,7 +2094,6 @@
           <div class="space-y-3.5 ${animateClass}">
             ${topSectionHtml}
 
-            <!-- Historical Workout Records -->
             <div>
               <div class="flex items-center justify-between px-0.5 mb-2">
                 <span class="text-xs font-extrabold text-slate-900">歷史訓練紀錄（${appState.records.length} 筆）</span>
@@ -1479,12 +2188,16 @@
           .map((pod) => {
             let statusBadge = '';
             let footerHtml = '';
+            const upcomingList = appState.upcomingBookings.filter((u) => u.podId === pod.id);
 
             if (pod.status === 'available') {
               statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">空閒中</span>`;
               footerHtml = `<div class="text-[11px] text-slate-500 bg-slate-50 rounded-lg px-2.5 py-1.5">器材與清潔正常・開放會員預約</div>`;
             } else if (pod.status === 'in-use' || pod.status === 'reserved') {
-              statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">${pod.status === 'reserved' ? '已預約待進場' : `訓練中（剩 ${pod.remainingMins} 分）`}</span>`;
+              const isMineGrace = appState.activeBooking && appState.activeBooking.podId === pod.id && appState.activeBooking.inGracePeriod;
+              statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">${
+                isMineGrace ? '緩衝離場中' : pod.status === 'reserved' ? '已預約待進場' : `訓練中（剩 ${pod.remainingMins} 分）`
+              }</span>`;
               footerHtml = `<div class="text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5">會員使用中・門禁與環控正常運作</div>`;
             } else {
               statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[11px] font-bold">待清消</span>`;
@@ -1505,10 +2218,13 @@
                   <span class="text-xs font-extrabold text-slate-900">${pod.name}</span>
                   ${statusBadge}
                 </div>
-                <div class="flex items-center gap-3 text-[11px] text-slate-500">
-                  <span>空調 ${displayTemp}°C</span>
-                  <span>•</span>
-                  <span>${displayLight}</span>
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>空調 ${displayTemp}°C • ${displayLight}</span>
+                  ${
+                    upcomingList.length > 0
+                      ? `<span class="text-indigo-700 font-bold">後續預約：${upcomingList[0].dayKey === 'today' ? '今' : '明'} ${upcomingList[0].startLabel}${upcomingList.length > 1 ? ` (+${upcomingList.length - 1})` : ''}</span>`
+                      : ''
+                  }
                 </div>
                 ${footerHtml}
               </div>
@@ -1518,7 +2234,6 @@
 
         return `
           <div class="space-y-3.5 ${animateClass}">
-            <!-- Top Duty Summary -->
             <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-4 text-white shadow-md">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-extrabold tracking-wider text-orange-400">STAFF 雙向模擬檢視</span>
@@ -1540,13 +2255,11 @@
               </div>
             </div>
 
-            <!-- Live Help Dispatch -->
             <div>
               <div class="text-xs font-extrabold text-slate-900 mb-1.5 px-0.5">即時求助派單區</div>
               ${dispatchHtml}
             </div>
 
-            <!-- 4-Pod Status Board -->
             <div>
               <div class="flex items-center justify-between mb-1.5 px-0.5">
                 <span class="text-xs font-extrabold text-slate-900">館內 4 間包廂即時狀態</span>
@@ -1561,13 +2274,15 @@
       }
 
       // =========================================================
-      // Overlays: Booking Sheet, 15s Guide Modal, Confirm Dialogs
+      // Overlays: Booking Sheet (Now + Later Slots), Guide, Confirm Dialogs
       // =========================================================
       function renderBookingBottomSheet(shouldAnimate) {
         if (!appState.bookingSheetPodId) return '';
         const pod = getPodById(appState.bookingSheetPodId);
         if (!pod) return '';
 
+        const canBookNow = pod.status === 'available' && !appState.activeBooking;
+        const isLater = appState.bookingMode === 'later';
         const isVipWithCredits = appState.userRole === 'vip' && appState.vipCredits > 0;
         const durations = [
           { mins: 30, tag: '快充塑形' },
@@ -1575,12 +2290,79 @@
           { mins: 60, tag: '深度雕塑' }
         ];
 
+        // Future slot picker UI
+        let laterPickerHtml = '';
+        let selectedSlotObj = null;
+        if (isLater) {
+          const slots = getSlotsForPod(pod, appState.bookingDraftDay, appState.bookingDraftDuration);
+          selectedSlotObj = slots.find((s) => s.startMinutes === appState.bookingDraftSlotMins && s.status === 'available') || null;
+
+          const reasonNote = appState.activeBooking
+            ? `您目前在 ${appState.activeBooking.podId} 進行中，已自動避開重疊時段。`
+            : pod.status !== 'available'
+            ? `${pod.id} 目前${pod.status === 'in-use' ? `使用中（約 ${pod.remainingMins} 分後釋出）` : '清消整理中'}，可直接預約之後時段。`
+            : '選擇今天稍後或明天時段，時間到至門口開鎖即可。';
+
+          laterPickerHtml = `
+            <div class="space-y-2.5 mb-3">
+              <div class="text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-200/80 rounded-xl px-3 py-2 font-semibold">
+                ${reasonNote}
+              </div>
+
+              <!-- Day Toggle -->
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button data-action="set-day" data-day="today" class="min-h-[34px] py-1.5 rounded-lg text-xs font-bold transition ${appState.bookingDraftDay === 'today' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600'}">
+                  ${getDayLabel('today')}
+                </button>
+                <button data-action="set-day" data-day="tomorrow" class="min-h-[34px] py-1.5 rounded-lg text-xs font-bold transition ${appState.bookingDraftDay === 'tomorrow' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600'}">
+                  ${getDayLabel('tomorrow')}
+                </button>
+              </div>
+
+              <!-- Time Slot Grid -->
+              <div>
+                <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+                  <span>選擇開始時段</span>
+                  ${selectedSlotObj ? `<span class="text-orange-600">${selectedSlotObj.label} – ${selectedSlotObj.endLabel}</span>` : ''}
+                </div>
+                ${
+                  slots.length === 0
+                    ? `<div class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                        今日館內營業時段已接近結束，請切換至「${getDayLabel('tomorrow')}」預約。
+                      </div>`
+                    : `<div class="grid grid-cols-3 gap-1.5 max-h-[156px] overflow-y-auto no-scrollbar pr-0.5">
+                        ${slots
+                          .map((s) => {
+                            const selected = s.startMinutes === appState.bookingDraftSlotMins && s.status === 'available';
+                            const disabled = s.status !== 'available';
+                            return `
+                              <button data-action="set-slot" data-mins="${s.startMinutes}" ${disabled ? 'disabled' : ''} class="min-h-[44px] py-1.5 px-1 rounded-xl border text-center transition ${
+                                selected
+                                  ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
+                                  : disabled
+                                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                  : 'bg-white text-slate-800 border-slate-200 hover:border-orange-300'
+                              }">
+                                <div class="text-xs font-extrabold tabular-nums">${s.label}</div>
+                                <div class="text-[10px] ${selected ? 'text-orange-100' : disabled ? 'text-slate-400' : 'text-emerald-600'} font-semibold">
+                                  ${disabled ? s.reason : '可預約'}
+                                </div>
+                              </button>`;
+                          })
+                          .join('')}
+                      </div>`
+                }
+              </div>
+            </div>
+          `;
+        }
+
         const checkoutHtml = isVipWithCredits
           ? `
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div class="text-xs font-extrabold text-slate-900">使用 VIP 免費額度（剩餘 ${appState.vipCredits} → ${appState.vipCredits - 1} 次）</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">不限時段免費預約，開鎖前可免費取消</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">不限時段免費預約，開鎖前皆可免費取消</div>
               </div>
               <div class="text-base font-extrabold text-orange-600 whitespace-nowrap">NT$ 0</div>
             </div>
@@ -1593,15 +2375,22 @@
               </div>
               <div class="text-base font-extrabold text-orange-600 whitespace-nowrap">NT$ 60</div>
             </div>
-            <div class="grid grid-cols-2 gap-2 mt-2.5">
-              <button data-action="set-pay" data-pay="LINE Pay" class="min-h-[36px] py-1.5 rounded-lg text-xs font-bold border transition ${appState.bookingPayMethod === 'LINE Pay' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">LINE Pay</button>
-              <button data-action="set-pay" data-pay="Apple Pay" class="min-h-[36px] py-1.5 rounded-lg text-xs font-bold border transition ${appState.bookingPayMethod === 'Apple Pay' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">Apple Pay</button>
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <button data-action="set-pay" data-pay="LINE Pay" class="min-h-[34px] py-1.5 rounded-lg text-xs font-bold border transition ${appState.bookingPayMethod === 'LINE Pay' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">LINE Pay</button>
+              <button data-action="set-pay" data-pay="Apple Pay" class="min-h-[34px] py-1.5 rounded-lg text-xs font-bold border transition ${appState.bookingPayMethod === 'Apple Pay' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">Apple Pay</button>
             </div>
           `;
 
+        const canSubmit = isLater ? Boolean(selectedSlotObj) : canBookNow;
+        const submitLabel = isLater
+          ? selectedSlotObj
+            ? `確認預約 ${getDayLabel(appState.bookingDraftDay).split(' ')[0]} ${selectedSlotObj.label}（${appState.bookingDraftDuration} 分）`
+            : '請選擇可用時段'
+          : `確認立即預約 ${pod.id}（${appState.bookingDraftDuration} 分鐘）`;
+
         return `
           <div data-action="close-sheet-backdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] z-40 flex flex-col justify-end">
-            <div class="bg-white rounded-t-3xl px-4 pt-2.5 pb-6 shadow-2xl ${shouldAnimate ? 'animate-sheet' : ''}">
+            <div class="bg-white rounded-t-3xl px-4 pt-2.5 pb-5 shadow-2xl max-h-[88%] overflow-y-auto no-scrollbar ${shouldAnimate ? 'animate-sheet' : ''}">
               <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-3"></div>
               <div class="flex items-start justify-between mb-3">
                 <div>
@@ -1611,33 +2400,49 @@
                 <button data-action="close-sheet" aria-label="關閉" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold hover:bg-slate-200">✕</button>
               </div>
 
+              <!-- Booking Mode Toggle: Now vs Later -->
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 mb-3">
+                <button data-action="set-booking-mode" data-mode="now" class="min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${!isLater ? 'bg-orange-500 text-white shadow-sm' : canBookNow ? 'text-slate-600' : 'text-slate-400'}">
+                  <i data-lucide="zap" class="w-3.5 h-3.5"></i> 立即進場
+                </button>
+                <button data-action="set-booking-mode" data-mode="later" class="min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${isLater ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600'}">
+                  <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> 預約之後時段
+                </button>
+              </div>
+
+              <!-- Duration Selector -->
               <div class="mb-3">
                 <div class="text-xs font-bold text-slate-700 mb-1.5">選擇訓練時長</div>
                 <div class="grid grid-cols-3 gap-2">
                   ${durations
                     .map(
                       (d) => `
-                        <button data-action="set-duration" data-mins="${d.mins}" class="min-h-[54px] py-2 px-1 rounded-xl border text-center transition ${appState.bookingDraftDuration === d.mins ? 'bg-orange-50 border-orange-500 text-orange-700 ring-1 ring-orange-500/30' : 'bg-slate-50 border-slate-200 text-slate-800'}">
+                        <button data-action="set-duration" data-mins="${d.mins}" class="min-h-[50px] py-1.5 px-1 rounded-xl border text-center transition ${appState.bookingDraftDuration === d.mins ? 'bg-orange-50 border-orange-500 text-orange-700 ring-1 ring-orange-500/30' : 'bg-slate-50 border-slate-200 text-slate-800'}">
                           <div class="text-xs font-extrabold">${d.mins} 分鐘</div>
-                          <div class="text-[11px] text-slate-500 mt-0.5">${d.tag}</div>
+                          <div class="text-[10.5px] text-slate-500">${d.tag}</div>
                         </button>`
                     )
                     .join('')}
                 </div>
               </div>
 
+              ${laterPickerHtml}
+
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3">
                 ${checkoutHtml}
               </div>
 
-              <!-- Explicit Timing Rule Explanation -->
-              <div class="flex items-start gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold mb-4">
-                <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0"></i>
-                <span>確認後立即為您保留包廂，走到門口點擊「開鎖進場」後才開始倒數計時。</span>
-              </div>
+              ${
+                !isLater
+                  ? `<div class="flex items-start gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold mb-3.5">
+                      <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0"></i>
+                      <span>確認後立即保留，至門口開鎖才開始倒數；結束時享 5 分鐘免費緩衝離場。</span>
+                    </div>`
+                  : ''
+              }
 
-              <button data-action="confirm-booking" class="w-full min-h-[48px] py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-extrabold shadow-lg shadow-orange-500/30 transition active:scale-[0.98]">
-                確認預約 ${pod.id}（${appState.bookingDraftDuration} 分鐘）
+              <button data-action="confirm-booking" ${!canSubmit ? 'disabled' : ''} class="w-full min-h-[46px] py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300 text-white text-sm font-extrabold shadow-lg shadow-orange-500/25 disabled:shadow-none transition active:scale-[0.98]">
+                ${submitLabel}
               </button>
             </div>
           </div>
@@ -1709,45 +2514,80 @@
         const dlg = appState.confirmDialog;
         if (!dlg) return '';
 
-        let icon = 'alert-circle';
-        let iconStyle = 'bg-orange-100 text-orange-600';
+        // Special Rich Checkout Confirmation Dialog (Explains exactly what happens on exit!)
+        if (dlg.type === 'finish' && appState.activeBooking) {
+          const b = appState.activeBooking;
+          const nextUpcoming = getNextUpcomingBooking();
+          return `
+            <div data-action="close-confirm-backdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] z-40 flex items-center justify-center p-4">
+              <div class="bg-white rounded-2xl w-full p-4 shadow-2xl ${shouldAnimate ? 'animate-modal' : ''} space-y-3.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center flex-shrink-0">
+                      <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <h3 class="text-base font-extrabold text-slate-900">確認結束訓練並離場？</h3>
+                      <div class="text-[11px] text-slate-500">${b.podName}・離場後自動完成結算</div>
+                    </div>
+                  </div>
+                  <button data-action="close-confirm" aria-label="關閉" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold">✕</button>
+                </div>
+
+                <!-- Locker Anti-Forget Check -->
+                <button data-action="toggle-locker-check" class="w-full text-left flex items-start gap-2.5 p-3 rounded-xl border transition ${appState.lockerChecked ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50 border-amber-300'}">
+                  <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5 text-xs font-extrabold ${appState.lockerChecked ? 'bg-emerald-600 text-white' : 'bg-white border-2 border-amber-400 text-transparent'}">✓</span>
+                  <div class="text-xs">
+                    <div class="font-extrabold text-slate-900">已從電子置物櫃 ${b.lockerCode} 取回個人物品</div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">並將啞鈴／器材放回原位（可點擊勾選確認）</div>
+                  </div>
+                </button>
+
+                <!-- Clear Explanation of What Happens Next -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11.5px] text-slate-700">
+                  <div class="text-xs font-extrabold text-slate-900 mb-1">點擊離場後會發生什麼事：</div>
+                  <div>1. 門禁權限解除，系統自動通知駐點人員清消 <strong>${b.podId}</strong></div>
+                  <div>2. 燈光與空調自動復歸待機，<strong>本次無額外超時費（NT$ 0）</strong></div>
+                  <div>3. 自動保存訓練紀錄並前往領取 <strong>+50 完訓點數</strong></div>
+                  ${
+                    nextUpcoming
+                      ? `<div class="text-indigo-700 font-bold">4. 您的下一場預約（${nextUpcoming.dayLabel} ${nextUpcoming.startLabel} ${nextUpcoming.podId}）已保留</div>`
+                      : ''
+                  }
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                  <button data-action="close-confirm" class="min-h-[42px] py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">繼續訓練</button>
+                  <button data-action="confirm-finish-workout" class="min-h-[42px] py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-sm">
+                    ${appState.lockerChecked ? '確認離場並結算' : '已取物，確認離場'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        let icon = 'calendar-x';
+        let iconStyle = 'bg-red-100 text-red-600';
         let title = '';
         let desc = '';
         let buttonsHtml = '';
 
-        if (dlg.type === 'finish' && appState.activeBooking) {
-          icon = 'log-out';
-          title = '確定結束本次訓練並離場？';
-          desc = `確認後 ${appState.activeBooking.podName} 門禁將立即失效並通知清消，本次訓練紀錄會自動為您保存。`;
-          buttonsHtml = `
-            <button data-action="close-confirm" class="min-h-[42px] py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">繼續訓練</button>
-            <button data-action="confirm-finish-workout" class="min-h-[42px] py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold">確認結束離場</button>
-          `;
-        } else if (dlg.type === 'cancel-booking' && appState.activeBooking) {
-          icon = 'calendar-x';
-          iconStyle = 'bg-red-100 text-red-600';
+        if (dlg.type === 'cancel-booking' && appState.activeBooking) {
           title = '確定取消本次預約？';
           desc = `將釋出 ${appState.activeBooking.podName}${appState.activeBooking.usedVipCredit ? '，並退還您 1 次 VIP 免費額度' : ''}。`;
           buttonsHtml = `
             <button data-action="close-confirm" class="min-h-[42px] py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">保留預約</button>
             <button data-action="confirm-cancel-booking" class="min-h-[42px] py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">確認取消</button>
           `;
-        } else if (dlg.type === 'switch-booking' && appState.activeBooking) {
-          const targetPod = getPodById(dlg.targetPodId);
-          icon = 'repeat';
-          title = `改訂 ${targetPod ? targetPod.name : ''}？`;
-          desc = `您目前已保留 ${appState.activeBooking.podName}（尚未進場）。改訂將先免費取消原預約${appState.activeBooking.usedVipCredit ? '並退還額度' : ''}，不會重複扣款。`;
+        } else if (dlg.type === 'cancel-upcoming') {
+          const item = appState.upcomingBookings.find((u) => u.id === dlg.scheduleId);
+          if (!item) return '';
+          title = `取消 ${item.dayLabel} ${item.startLabel} 預約？`;
+          desc = `將取消 ${item.podName}（${item.durationMins} 分鐘）${item.usedVipCredit ? '，並退還 1 次 VIP 免費額度' : ''}。`;
           buttonsHtml = `
-            <button data-action="switch-tab" data-tab="mypod" class="min-h-[42px] py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">回到 ${appState.activeBooking.podId}</button>
-            <button data-action="confirm-switch-booking" data-pod-id="${dlg.targetPodId}" class="min-h-[42px] py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold">改訂此包廂</button>
-          `;
-        } else if (dlg.type === 'already-training' && appState.activeBooking) {
-          icon = 'shield-alert';
-          title = '您正在訓練包廂中';
-          desc = `您目前正在使用 ${appState.activeBooking.podName}，同一時間僅能使用一間包廂。請先結束本次訓練離場後再預約下一間。`;
-          buttonsHtml = `
-            <button data-action="close-confirm" class="min-h-[42px] py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">知道了</button>
-            <button data-action="switch-tab" data-tab="mypod" class="min-h-[42px] py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">回到我的包廂</button>
+            <button data-action="close-confirm" class="min-h-[42px] py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">保留行程</button>
+            <button data-action="confirm-cancel-upcoming" data-schedule-id="${item.id}" class="min-h-[42px] py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">確認取消</button>
           `;
         }
 
@@ -1770,7 +2610,7 @@
       }
 
       // =========================================================
-      // Master render() Function (Flicker-free Transition Logic)
+      // Master render() Function
       // =========================================================
       function render() {
         const scrollAreaPrev = document.getElementById('appScrollArea');
@@ -1802,9 +2642,11 @@
         else if (appState.activeTab === 'records') activeTabHtml = renderTab3Records(viewAnimateClass);
         else if (appState.activeTab === 'coach') activeTabHtml = renderTab4Coach(viewAnimateClass);
 
+        const myPodCountBadge = !appState.activeBooking && appState.upcomingBookings.length > 0 ? String(appState.upcomingBookings.length) : '';
+
         const navTabs = [
           { key: 'booking', label: '預約包廂', icon: 'calendar' },
-          { key: 'mypod', label: '我的包廂', icon: 'shield', dot: Boolean(appState.activeBooking) },
+          { key: 'mypod', label: '我的包廂', icon: 'shield', dot: Boolean(appState.activeBooking), indigoBadge: myPodCountBadge },
           { key: 'records', label: '訓練紀錄', icon: 'camera', dotOrange: Boolean(appState.postWorkoutSession && !appState.postWorkoutSession.feedbackSubmitted) },
           { key: 'coach', label: '教練巡場', icon: 'clipboard-list', badge: hasCoachAlert ? '1' : '', isStaff: true }
         ];
@@ -1851,7 +2693,6 @@
 
         const root = document.getElementById('appRoot');
         root.innerHTML = `
-          <!-- iOS Status Bar & Dynamic Island -->
           <div class="ios-statusbar relative h-11 px-6 pt-2.5 ${isCoachView ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'} flex items-center justify-between text-[13px] font-bold flex-shrink-0 transition-colors">
             <span>${getNowClock()}</span>
             <div class="w-28 h-7 rounded-full bg-slate-950 absolute left-1/2 -translate-x-1/2 top-2 flex items-center justify-end pr-2.5 border border-white/10">
@@ -1866,33 +2707,27 @@
             </div>
           </div>
 
-          <!-- Fixed Role-Aware App Header -->
           ${headerHtml}
 
-          <!-- Middle Scrollable Content Area -->
           <main id="appScrollArea" class="flex-1 ${isOverlayOpen ? 'overflow-hidden' : 'overflow-y-auto'} no-scrollbar p-3.5">
             ${activeTabHtml}
           </main>
 
-          <!-- Fixed Bottom 4-Tab Navigation Bar -->
           <nav class="app-bottom-nav bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-4 px-1.5 pt-1.5 flex-shrink-0">
             ${navTabs
               .map((t) => {
                 const active = appState.activeTab === t.key;
                 const staffBorder = t.isStaff ? 'border-l border-slate-200/80' : '';
                 const activeColor = t.isStaff
-                  ? active
-                    ? 'text-slate-900'
-                    : 'text-slate-400 hover:text-slate-600'
-                  : active
-                  ? 'text-orange-500'
-                  : 'text-slate-400 hover:text-slate-600';
+                  ? active ? 'text-slate-900' : 'text-slate-400 hover:text-slate-600'
+                  : active ? 'text-orange-500' : 'text-slate-400 hover:text-slate-600';
 
                 return `
                   <button data-action="switch-tab" data-tab="${t.key}" class="${staffBorder} min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 transition ${activeColor}">
                     <span class="relative">
                       <i data-lucide="${t.icon}" class="w-5 h-5"></i>
                       ${t.dot ? `<span class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-emerald-500 border border-white"></span>` : ''}
+                      ${t.indigoBadge ? `<span class="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center border border-white">${t.indigoBadge}</span>` : ''}
                       ${t.dotOrange ? `<span class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-orange-500 border border-white"></span>` : ''}
                       ${t.badge ? `<span class="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center border border-white">${t.badge}</span>` : ''}
                     </span>
@@ -1902,12 +2737,10 @@
               .join('')}
           </nav>
 
-          <!-- iOS Home Indicator -->
           <div class="ios-home-indicator h-4 bg-white flex items-center justify-center flex-shrink-0">
             <span class="w-32 h-1 rounded-full bg-slate-900/80"></span>
           </div>
 
-          <!-- Modals / Bottom Sheets -->
           ${renderBookingBottomSheet(sheetJustOpened)}
           ${renderGuideModal(modalJustOpened)}
           ${renderConfirmDialog(modalJustOpened)}
@@ -1924,7 +2757,7 @@
       }
 
       // =========================================================
-      // Single Delegated Event Listener on #appRoot
+      // Single Delegated Event Listener
       // =========================================================
       document.getElementById('appRoot').addEventListener('click', (e) => {
         const target = e.target.closest('[data-action]');
@@ -1946,8 +2779,28 @@
             appState.activeFilter = target.dataset.filter;
             render();
             break;
-          case 'open-booking':
-            requestOpenBooking(target.dataset.podId);
+          case 'open-booking-now':
+            openBookingSheet(target.dataset.podId, 'now');
+            break;
+          case 'open-booking-later':
+            openBookingSheet(target.dataset.podId, 'later');
+            break;
+          case 'set-booking-mode':
+            setBookingMode(target.dataset.mode);
+            break;
+          case 'set-day':
+            setBookingDay(target.dataset.day);
+            break;
+          case 'set-slot':
+            appState.bookingDraftSlotMins = Number(target.dataset.mins);
+            render();
+            break;
+          case 'set-duration':
+            setBookingDuration(Number(target.dataset.mins));
+            break;
+          case 'set-pay':
+            appState.bookingPayMethod = target.dataset.pay;
+            render();
             break;
           case 'close-sheet':
             appState.bookingSheetPodId = null;
@@ -1959,19 +2812,33 @@
               render();
             }
             break;
-          case 'set-duration':
-            appState.bookingDraftDuration = Number(target.dataset.mins);
-            render();
-            break;
-          case 'set-pay':
-            appState.bookingPayMethod = target.dataset.pay;
-            render();
-            break;
           case 'confirm-booking':
             confirmBooking();
             break;
+          case 'checkin-upcoming':
+            checkInUpcomingBooking(target.dataset.scheduleId);
+            break;
+          case 'ask-cancel-upcoming':
+            appState.confirmDialog = { type: 'cancel-upcoming', scheduleId: target.dataset.scheduleId };
+            render();
+            break;
+          case 'confirm-cancel-upcoming':
+            cancelUpcomingBooking(target.dataset.scheduleId);
+            break;
           case 'unlock-door':
             unlockDoor();
+            break;
+          case 'extend-15':
+            extendActiveBooking(15);
+            break;
+          case 'sim-5min':
+            simulateJumpToFiveMins();
+            break;
+          case 'sim-timeup':
+            simulateTimeUp();
+            break;
+          case 'sim-grace-end':
+            simulateGraceEnd();
             break;
           case 'set-light':
             appState.lightMode = target.dataset.mode;
@@ -2018,27 +2885,24 @@
             completeCoachHelp();
             break;
           case 'ask-finish-workout':
+            appState.lockerChecked = false;
             appState.confirmDialog = { type: 'finish' };
             render();
             break;
+          case 'toggle-locker-check':
+            appState.lockerChecked = !appState.lockerChecked;
+            render();
+            break;
           case 'confirm-finish-workout':
-            finishWorkoutAndLeave();
+            finishWorkoutAndLeave(false);
             break;
           case 'ask-cancel-booking':
             appState.confirmDialog = { type: 'cancel-booking' };
             render();
             break;
           case 'confirm-cancel-booking':
-            cancelCurrentBooking(false);
+            cancelCurrentBooking();
             break;
-          case 'confirm-switch-booking': {
-            const nextPodId = target.dataset.podId;
-            cancelCurrentBooking(true);
-            appState.bookingSheetPodId = nextPodId;
-            appState.bookingDraftDuration = 30;
-            render();
-            break;
-          }
           case 'close-confirm':
             appState.confirmDialog = null;
             render();
