@@ -848,12 +848,19 @@
           });
 
           appState.bookingSheetPodId = null;
-          // If user has no active booking, bring them to My Pod so they see their scheduled card immediately
-          if (!appState.activeBooking) {
+          let bonusNote = '';
+          if (appState.activeTab === 'records' && appState.postWorkoutSession) {
+            appState.postWorkoutSession.habitBookedId = entry.id;
+            if (!appState.postWorkoutSession.habitBonusClaimed) {
+              appState.postWorkoutSession.habitBonusClaimed = true;
+              appState.points += 20;
+              bonusNote = '（+20 規律點數已入帳）';
+            }
+          } else if (!appState.activeBooking) {
             appState.activeTab = 'mypod';
           }
           render();
-          showToast(`已預約 ${entry.dayLabel} ${entry.startLabel} ${pod.id}！已加入「我的包廂」行程`, 'success');
+          showToast(`已預約 ${entry.dayLabel} ${entry.startLabel} ${pod.id}${bonusNote}！`, 'success');
           return;
         }
 
@@ -1085,6 +1092,10 @@
           pointsEarned: 0
         });
 
+        const defaultHabitRec = getHabitRecommendation(finished.podId);
+        const defaultHabitPod = getPodById(defaultHabitRec.podId) || appState.pods[0];
+        const defaultQuickSlots = getHabitQuickSlots(defaultHabitPod);
+
         appState.postWorkoutSession = {
           recordId,
           date: getDateFormatted('today'),
@@ -1095,7 +1106,11 @@
           lockerCode: finished.lockerCode,
           autoEnded,
           selfieTaken: false,
-          feedbackSubmitted: false
+          feedbackSubmitted: false,
+          habitPodId: defaultHabitPod.id,
+          habitSelectedKey: defaultQuickSlots[0] ? defaultQuickSlots[0].key : null,
+          habitBookedId: null,
+          habitBonusClaimed: false
         };
         appState.demoSelfiePreview = false;
 
@@ -1118,6 +1133,169 @@
             : `離場完成！${finished.podId} 已通知清消，紀錄已自動保存`,
           autoEnded ? 'warn' : 'success'
         );
+      }
+
+      function getHabitRecommendation(finishedPodId) {
+        const finishedPod = getPodById(finishedPodId);
+        const cat = finishedPod ? finishedPod.category : 'upper';
+        if (cat === 'upper') {
+          return {
+            podId: 'A03',
+            headline: '剛練完上肢，下次輪練「下肢臀腿」最均衡',
+            subtext: '讓胸背肌群充分修復，用交替訓練輕鬆養成每週規律'
+          };
+        }
+        if (cat === 'lower') {
+          return {
+            podId: 'A01',
+            headline: '剛練完下肢，下次安排「上肢推拉」剛剛好',
+            subtext: '上下半身交替訓練不疲勞，趁手感正好先卡位'
+          };
+        }
+        return {
+          podId: 'A01',
+          headline: '核心穩定到位，下次排一場「上肢推拉」雕塑',
+          subtext: '趁剛運動完動力最高，3 秒幫自己留好下次時段'
+        };
+      }
+
+      function getHabitQuickSlots(pod) {
+        if (!pod) return [];
+        const duration = 30;
+        const tomorrowSlots = getSlotsForPod(pod, 'tomorrow', duration).filter((s) => s.status === 'available');
+        const todaySlots = getSlotsForPod(pod, 'today', duration).filter((s) => s.status === 'available');
+        const picked = [];
+        const nowMins = getNowMinutesFromMidnight();
+
+        // 1. Tomorrow near same time-of-day (habit anchor!)
+        if (tomorrowSlots.length > 0) {
+          const targetMins = Math.max(8 * 60, Math.min(21 * 60, nowMins));
+          const sameTimeSlot = tomorrowSlots.reduce((best, s) =>
+            Math.abs(s.startMinutes - targetMins) < Math.abs(best.startMinutes - targetMins) ? s : best
+          , tomorrowSlots[0]);
+          picked.push({
+            key: `tomorrow-${sameTimeSlot.startMinutes}`,
+            dayKey: 'tomorrow',
+            dayShort: '明天',
+            tag: '同個節奏',
+            startMinutes: sameTimeSlot.startMinutes,
+            label: sameTimeSlot.label,
+            endLabel: sameTimeSlot.endLabel
+          });
+        }
+
+        // 2. Tomorrow golden evening or midday slot (distinct from #1)
+        const preferredAlt = nowMins >= 17 * 60 ? 12 * 60 : 19 * 60;
+        const altCandidates = tomorrowSlots.filter(
+          (s) => !picked.some((p) => p.dayKey === 'tomorrow' && p.startMinutes === s.startMinutes)
+        );
+        if (altCandidates.length > 0) {
+          const altSlot = altCandidates.reduce((best, s) =>
+            Math.abs(s.startMinutes - preferredAlt) < Math.abs(best.startMinutes - preferredAlt) ? s : best
+          , altCandidates[0]);
+          picked.push({
+            key: `tomorrow-${altSlot.startMinutes}`,
+            dayKey: 'tomorrow',
+            dayShort: '明天',
+            tag: altSlot.startMinutes >= 18 * 60 ? '下班黃金' : '午間快充',
+            startMinutes: altSlot.startMinutes,
+            label: altSlot.label,
+            endLabel: altSlot.endLabel
+          });
+        }
+
+        // 3. Today later (if available) or a 3rd tomorrow slot
+        if (todaySlots.length > 0) {
+          const todayFirst = todaySlots[0];
+          picked.push({
+            key: `today-${todayFirst.startMinutes}`,
+            dayKey: 'today',
+            dayShort: '今天',
+            tag: '今日續練',
+            startMinutes: todayFirst.startMinutes,
+            label: todayFirst.label,
+            endLabel: todayFirst.endLabel
+          });
+        } else {
+          const third = tomorrowSlots.find(
+            (s) => !picked.some((p) => p.dayKey === 'tomorrow' && p.startMinutes === s.startMinutes)
+          );
+          if (third) {
+            picked.push({
+              key: `tomorrow-${third.startMinutes}`,
+              dayKey: 'tomorrow',
+              dayShort: '明天',
+              tag: '熱門空檔',
+              startMinutes: third.startMinutes,
+              label: third.label,
+              endLabel: third.endLabel
+            });
+          }
+        }
+
+        return picked;
+      }
+
+      function quickBookNextHabit() {
+        const session = appState.postWorkoutSession;
+        if (!session) return;
+        const pod = getPodById(session.habitPodId);
+        if (!pod) return;
+
+        const quickSlots = getHabitQuickSlots(pod);
+        const chosen = quickSlots.find((s) => s.key === session.habitSelectedKey) || quickSlots[0];
+        if (!chosen) {
+          openBookingSheet(pod.id, 'later');
+          return;
+        }
+
+        let usedVipCredit = false;
+        let paySummary = '';
+        if (appState.userRole === 'vip' && appState.vipCredits > 0) {
+          appState.vipCredits -= 1;
+          usedVipCredit = true;
+          paySummary = 'VIP 免費額度（NT$ 0）';
+        } else {
+          paySummary = `單次加購 NT$ 60（${appState.bookingPayMethod}）`;
+        }
+
+        const entry = {
+          id: `sch-${Date.now()}`,
+          podId: pod.id,
+          podName: pod.name,
+          shortName: pod.shortName,
+          categoryLabel: pod.categoryLabel,
+          dayKey: chosen.dayKey,
+          dayLabel: getDayLabel(chosen.dayKey),
+          dateStr: getDateFormatted(chosen.dayKey),
+          startMinutes: chosen.startMinutes,
+          startLabel: chosen.label,
+          endLabel: chosen.endLabel,
+          durationMins: 30,
+          lockerCode: randomLockerCode(),
+          usedVipCredit,
+          paymentSummary: paySummary,
+          equipment: pod.equipment,
+          guideSteps: pod.guideSteps,
+          mistakes: pod.mistakes
+        };
+
+        appState.upcomingBookings.push(entry);
+        appState.upcomingBookings.sort((a, b) => {
+          const dayDiff = (a.dayKey === 'today' ? 0 : 1) - (b.dayKey === 'today' ? 0 : 1);
+          return dayDiff !== 0 ? dayDiff : a.startMinutes - b.startMinutes;
+        });
+
+        session.habitBookedId = entry.id;
+        let bonusMsg = '';
+        if (!session.habitBonusClaimed) {
+          session.habitBonusClaimed = true;
+          appState.points += 20;
+          bonusMsg = '，額外獲得 +20 規律養成點數！';
+        }
+
+        render();
+        showToast(`太棒了！已為您先排好 ${chosen.dayShort} ${chosen.label} ${pod.id}${bonusMsg}`, 'success');
       }
 
       function callCoach(helpType) {
@@ -1200,7 +1378,7 @@
           if (session.selfieTaken) rec.hasSelfieCard = true;
         }
         render();
-        showToast('完成今日打卡！+50 運動點數已入帳', 'success');
+        showToast('完成今日打卡！+50 運動點數已入帳，順便先排下一次吧！', 'success');
       }
 
       // =========================================================
@@ -1955,21 +2133,123 @@
         let topSectionHtml = '';
 
         if (session) {
-          const nextHandoffHtml = nextUpcoming
-            ? `
-              <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-[11px] font-extrabold text-indigo-700">下一場預約已銜接</div>
-                  <div class="text-xs font-extrabold text-slate-900 truncate mt-0.5">
-                    ${nextUpcoming.dayLabel} ${nextUpcoming.startLabel}｜${nextUpcoming.podName}
-                  </div>
+          const habitRec = getHabitRecommendation(session.podId);
+          const habitPod = getPodById(session.habitPodId) || getPodById(habitRec.podId) || appState.pods[0];
+          const habitSlots = getHabitQuickSlots(habitPod);
+          const selectedSlot = habitSlots.find((s) => s.key === session.habitSelectedKey) || habitSlots[0] || null;
+          const isVipWithCredits = appState.userRole === 'vip' && appState.vipCredits > 0;
+
+          // Either show "already booked next session" celebration OR the 1-tap habit-forming pre-book card!
+          let habitNextCardHtml = '';
+          if (nextUpcoming) {
+            const justBookedNow = session.habitBookedId && nextUpcoming.id === session.habitBookedId;
+            habitNextCardHtml = `
+              <div class="rounded-2xl p-4 bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-900 text-white border border-indigo-400/40 shadow-md space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold">
+                    🎉 ${justBookedNow ? '下次訓練已排好・規律習慣 +1' : '下一場預約已銜接'}
+                  </span>
+                  ${
+                    session.habitBonusClaimed
+                      ? `<span class="px-2 py-0.5 rounded-md bg-orange-500/25 text-orange-200 text-[10.5px] font-extrabold">+20 規律點數</span>`
+                      : ''
+                  }
                 </div>
-                <button data-action="switch-tab" data-tab="mypod" class="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold whitespace-nowrap flex-shrink-0">
-                  前往報到 ›
-                </button>
+                <div>
+                  <div class="text-sm font-extrabold text-white">${nextUpcoming.dayLabel} ${nextUpcoming.startLabel} – ${nextUpcoming.endLabel}</div>
+                  <div class="text-xs text-indigo-200 mt-0.5">${nextUpcoming.podName}（${nextUpcoming.durationMins} 分鐘）</div>
+                </div>
+                <div class="text-[11px] text-slate-300">
+                  先排好時間最能保持運動節奏，開鎖前皆可隨時免費改期或取消。
+                </div>
+                <div class="flex items-center gap-2 pt-0.5">
+                  <button data-action="switch-tab" data-tab="mypod" class="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-white text-slate-900 text-xs font-extrabold hover:bg-slate-100 transition">
+                    查看我的行程 ›
+                  </button>
+                  <button data-action="open-booking-later" data-pod-id="${habitPod.id}" class="min-h-[38px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">
+                    + 再約一場
+                  </button>
+                </div>
               </div>
-            `
-            : '';
+            `;
+          } else {
+            const podChoices = [
+              { id: 'A03', label: 'A03 下肢臀腿' },
+              { id: 'A01', label: 'A01 上肢推拉' },
+              { id: 'A04', label: 'A04 核心伸展' }
+            ];
+
+            habitNextCardHtml = `
+              <div class="rounded-2xl p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white border-2 ${session.feedbackSubmitted ? 'border-orange-400 shadow-lg shadow-orange-500/15' : 'border-indigo-400/40 shadow-md'} space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-500/20 border border-orange-400/40 text-orange-300 text-[10.5px] font-extrabold">
+                      🔥 已完成第 ${appState.records.length} 次・趁熱先排下一次
+                    </span>
+                    <h3 class="text-sm font-extrabold text-white mt-1.5 leading-snug">${habitRec.headline}</h3>
+                    <p class="text-[11px] text-slate-300 mt-0.5">${habitRec.subtext}</p>
+                  </div>
+                  ${
+                    !session.habitBonusClaimed
+                      ? `<span class="px-2 py-1 rounded-lg bg-orange-500 text-white text-[10.5px] font-extrabold whitespace-nowrap flex-shrink-0">+20 點</span>`
+                      : ''
+                  }
+                </div>
+
+                <!-- Quick Muscle Pod Switcher -->
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                  ${podChoices
+                    .map(
+                      (c) => `
+                        <button data-action="select-habit-pod" data-pod-id="${c.id}" class="flex-shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                          habitPod.id === c.id
+                            ? 'bg-white text-slate-900 border-white'
+                            : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/15'
+                        }">
+                          ${c.label}${c.id === habitRec.podId ? ' ★推薦' : ''}
+                        </button>`
+                    )
+                    .join('')}
+                </div>
+
+                <!-- 1-Tap Recommended Time Slots -->
+                ${
+                  habitSlots.length > 0
+                    ? `
+                      <div class="grid grid-cols-3 gap-1.5">
+                        ${habitSlots
+                          .map((s) => {
+                            const active = selectedSlot && s.key === selectedSlot.key;
+                            return `
+                              <button data-action="select-habit-slot" data-slot-key="${s.key}" class="min-h-[54px] py-2 px-1.5 rounded-xl border text-center transition ${
+                                active
+                                  ? 'bg-orange-500 text-white border-orange-400 shadow-md shadow-orange-500/25'
+                                  : 'bg-white/10 text-slate-100 border-white/15 hover:bg-white/15'
+                              }">
+                                <div class="text-[10px] font-bold ${active ? 'text-orange-100' : 'text-indigo-200'}">${s.tag}</div>
+                                <div class="text-xs font-extrabold mt-0.5 tabular-nums">${s.dayShort} ${s.label}</div>
+                              </button>`;
+                          })
+                          .join('')}
+                      </div>
+
+                      <button data-action="quick-book-habit" class="w-full min-h-[46px] py-3 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow-lg shadow-orange-500/30 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                        <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        <span>一鍵先排 ${selectedSlot.dayShort} ${selectedSlot.label}｜${habitPod.id}${!session.habitBonusClaimed ? '（+20 點）' : ''}</span>
+                      </button>
+                    `
+                    : ''
+                }
+
+                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300 pt-0.5">
+                  <span>${isVipWithCredits ? 'VIP 免費保留' : '單次 NT$ 60'}・開鎖前隨時免費取消</span>
+                  <button data-action="open-booking-later" data-pod-id="${habitPod.id}" class="text-orange-300 hover:text-orange-200 font-bold whitespace-nowrap">
+                    自選時段 ›
+                  </button>
+                </div>
+              </div>
+            `;
+          }
 
           topSectionHtml = `
             <div class="bg-white border-2 ${session.feedbackSubmitted ? 'border-emerald-300' : 'border-orange-300'} rounded-2xl p-4 shadow-sm space-y-3.5">
@@ -1995,8 +2275,6 @@
                 <div class="flex items-start gap-2"><span class="text-emerald-600 font-bold flex-shrink-0">✓</span><span>如遺留物品於置物櫃 <strong>${session.lockerCode}</strong>，3 分鐘內可洽櫃台協助開櫃</span></div>
               </div>
 
-              ${nextHandoffHtml}
-
               <!-- Optional Selfie Card -->
               ${
                 session.selfieTaken
@@ -2019,7 +2297,7 @@
               <!-- Single Clear Mood + Claim CTA -->
               <div class="pt-3 border-t border-slate-100 space-y-2.5">
                 <div class="text-xs font-extrabold text-slate-900">
-                  ${session.feedbackSubmitted ? '本次訓練感受' : '最後一步：選擇今天的訓練感受'}
+                  ${session.feedbackSubmitted ? '本次訓練感受' : '選擇今天的訓練感受'}
                 </div>
 
                 <div class="grid grid-cols-2 gap-1.5">
@@ -2047,6 +2325,9 @@
                 }
               </div>
             </div>
+
+            <!-- Habit-Forming Next Workout Card -->
+            ${habitNextCardHtml}
           `;
         } else {
           const previewMeta = appState.activeBooking
@@ -2073,6 +2354,17 @@
                   <div class="text-[11px] text-slate-300">運動點數</div>
                 </div>
               </div>
+              ${
+                nextUpcoming
+                  ? `<button data-action="switch-tab" data-tab="mypod" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-indigo-200 flex items-center justify-between transition">
+                      <span>下一場已排定：${nextUpcoming.dayLabel} ${nextUpcoming.startLabel} ${nextUpcoming.podId}</span>
+                      <span class="text-white">查看 ›</span>
+                    </button>`
+                  : `<button data-action="open-booking-later" data-pod-id="A01" class="w-full py-2.5 px-3 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 text-xs font-extrabold text-orange-200 flex items-center justify-between transition">
+                      <span>🔥 還沒排下一次訓練？先幫自己留好明天時段</span>
+                      <span class="text-white">去預約 ›</span>
+                    </button>`
+              }
             </div>
 
             <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
@@ -2922,6 +3214,27 @@
             break;
           case 'submit-wrapup':
             submitUnifiedWrapUp();
+            break;
+          case 'select-habit-pod': {
+            if (appState.postWorkoutSession) {
+              const nextPod = getPodById(target.dataset.podId);
+              if (nextPod) {
+                appState.postWorkoutSession.habitPodId = nextPod.id;
+                const slots = getHabitQuickSlots(nextPod);
+                appState.postWorkoutSession.habitSelectedKey = slots[0] ? slots[0].key : null;
+                render();
+              }
+            }
+            break;
+          }
+          case 'select-habit-slot':
+            if (appState.postWorkoutSession) {
+              appState.postWorkoutSession.habitSelectedKey = target.dataset.slotKey;
+              render();
+            }
+            break;
+          case 'quick-book-habit':
+            quickBookNextHabit();
             break;
           case 'accept-dispatch':
             acceptCoachDispatch();
