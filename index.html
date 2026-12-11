@@ -2,8 +2,9 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Solo Gym｜單人健身包廂（26 單人＋2 雙人）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Solo Gym｜個人微型訓練包廂</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F172A'/%3E%3Cpath d='M18 24v16M46 24v16M23 28v8M41 28v8M23 32h18' stroke='%23F97316' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -23,21 +24,41 @@
     }
     .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* Remove native number input spinners for cleaner mobile set logger */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* Desktop iPhone Frame (fits cleanly inside 13"-14" laptop viewports) */
     .phone-chassis {
       width: 414px; padding: 12px; border-radius: 54px; position: relative; flex-shrink: 0;
       background: linear-gradient(145deg, #273244 0%, #0B1120 48%, #1E293B 100%);
       box-shadow: 0 32px 72px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.16), inset 0 0 0 2px rgba(255,255,255,.05);
     }
     .phone-screen {
-      width: 390px; height: 800px; border-radius: 44px; background: #F1F5F9;
-      overflow: hidden; display: flex; flex-direction: column; position: relative;
+      width: 390px;
+      height: min(800px, calc(100dvh - 64px));
+      min-height: 600px;
+      border-radius: 44px;
+      background: #F1F5F9;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
     }
+
     @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    .animate-view { animation: fadeSlideUp .24s cubic-bezier(.22,1,.36,1); }
+    .animate-view { animation: fadeSlideUp .22s cubic-bezier(.22,1,.36,1); }
     @keyframes sheetSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .animate-sheet { animation: sheetSlideUp .26s cubic-bezier(.22,1,.36,1); }
+    .animate-sheet { animation: sheetSlideUp .24s cubic-bezier(.22,1,.36,1); }
     @keyframes modalPop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
-    .animate-modal { animation: modalPop .22s cubic-bezier(.22,1,.36,1); }
+    .animate-modal { animation: modalPop .2s cubic-bezier(.22,1,.36,1); }
+    @keyframes toastRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-toast { animation: toastRise .2s cubic-bezier(.22,1,.36,1); }
     @keyframes emergencyBlink {
       0%, 100% { box-shadow: 0 0 0 3px rgba(239,68,68,1), 0 0 22px rgba(239,68,68,.55); }
       50% { box-shadow: 0 0 0 3px rgba(239,68,68,.25), 0 0 4px rgba(239,68,68,.15); }
@@ -45,12 +66,17 @@
     .emergency-blink { animation: emergencyBlink 1s ease-in-out infinite; }
     @keyframes flame { 0%,100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12) rotate(3deg); } }
     .flame { display: inline-block; animation: flame 1.4s ease-in-out infinite; }
+
+    .app-bottom-nav {
+      padding-bottom: max(6px, env(safe-area-inset-bottom));
+    }
+
     @media (max-width: 499px) {
       body { background: #F1F5F9; }
       .desktop-layout { padding: 0 !important; min-height: 100dvh !important; }
       .phone-chassis { width: 100% !important; padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
-      .ios-statusbar { display: none !important; }
-      .phone-screen { width: 100% !important; height: 100dvh !important; border-radius: 0 !important; }
+      .hw-btn, .ios-statusbar { display: none !important; }
+      .phone-screen { width: 100% !important; height: 100dvh !important; min-height: 100dvh !important; border-radius: 0 !important; }
     }
   </style>
 </head>
@@ -64,8 +90,8 @@
 
       <div class="phone-screen">
         <div id="appRoot" class="flex-1 flex flex-col min-h-0 relative"></div>
-        <!-- Independent Toast Layer (updates without re-rendering page) -->
-        <div id="toastLayer" class="pointer-events-none absolute inset-x-0 bottom-[76px] z-50 px-3.5 flex justify-center"></div>
+        <!-- Independent Toast Layer (never triggers page re-render) -->
+        <div id="toastLayer" class="pointer-events-none absolute inset-x-0 bottom-[76px] z-[60] px-3.5 flex justify-center"></div>
       </div>
     </div>
   </div>
@@ -75,21 +101,101 @@
     'use strict';
 
     // =========================================================
-    // 靜態資料：場館規格（26 單人 + 2 雙人 = 28 間，5 種主題）
+    // 媒體素材集中設定（日後替換實拍照片／GIF 只需改這裡）
+    // =========================================================
+    const MEDIA_CONFIG = {
+      // 包廂實景照片：將實拍照片放入 assets/rooms/ 或改成圖片 URL 即可替換
+      rooms: {
+        upper:    'assets/rooms/upper.jpg',
+        glute:    'assets/rooms/glute.jpg',
+        legpress: 'assets/rooms/legpress.jpg',
+        stretch:  'assets/rooms/stretch.jpg',
+        duo:      'assets/rooms/duo.jpg'
+      },
+      // 動作示範圖／GIF：日後若有實拍圖，放入 assets/exercises/ 并填入路徑（如 'assets/exercises/rowing.gif'）
+      // 留空 '' 時，系統會自動顯示內建的「中英對照器材動作示意圖」
+      exercises: {
+        rowing: '', bandstretch: '', facepull: '',
+        legpress: '', hipabd: '', smith: '',
+        triceps: '', incline: '', flatpress: '', curl: '',
+        legcurl: '', foam: '', wallbar: '', trx: '',
+        duoTrx: '', duoBall: '', duoStretch: ''
+      }
+    };
+
+    const STORAGE_KEY = 'sologym_state_v3';
+
+    // =========================================================
+    // 靜態資料：場館規格（26 單人 + 2 雙人 = 28 間，5 種主題・中英雙語器材）
     // =========================================================
     const CATS = {
-      upper:    { label: '上半身', prefix: 'U', count: 7, icon: 'dumbbell',  desc: '龍門架・啞鈴・訓練椅', zones: ['upper'] },
-      glute:    { label: '臀腿',   prefix: 'G', count: 6, icon: 'zap',       desc: '史密斯・髖外展・彈力帶', zones: ['glute'] },
-      legpress: { label: '腿推',   prefix: 'L', count: 6, icon: 'move-down', desc: '腿推機・腿後勾・固定軌道', zones: ['thigh'] },
-      stretch:  { label: '伸展',   prefix: 'S', count: 7, icon: 'wind',      desc: '滾筒・肋木架・TRX', zones: ['core'] },
-      duo:      { label: '雙人',   prefix: 'D', count: 2, icon: 'users',     desc: '雙人 TRX・藥球・互助伸展', zones: ['upper', 'core'] }
+      upper: {
+        label: '上半身', enLabel: 'Upper Body Pod', prefix: 'U', count: 7, icon: 'dumbbell',
+        roomSize: '約 2.5 坪・1 人專屬',
+        desc: 'Dual Cable 龍門架・Dumbbells・Bench',
+        zones: ['upper'],
+        equipment: [
+          { zh: '雙邊滑輪龍門架', en: 'Dual Adjustable Cable Machine', note: '可調高度做划船、面拉、三頭下壓' },
+          { zh: '可調式啞鈴組 (2–24kg)', en: 'Adjustable Dumbbell Rack', note: '旋轉底座快速切換重量' },
+          { zh: '多角度訓練椅', en: 'Adjustable Weight Bench', note: '平躺 / 30° 上斜快速插銷切換' },
+          { zh: '彈力帶組', en: 'Resistance Bands', note: '熱身與肩頸伸展專用' }
+        ]
+      },
+      glute: {
+        label: '臀腿', enLabel: 'Glute & Leg Pod', prefix: 'G', count: 6, icon: 'zap',
+        roomSize: '約 2.5 坪・1 人專屬',
+        desc: 'Smith Machine・Hip Abduction・Booty Band',
+        zones: ['glute'],
+        equipment: [
+          { zh: '史密斯訓練機', en: 'Smith Machine', note: '固定垂直軌道＋雙側安全銷，深蹲/臀推不怕失衡' },
+          { zh: '坐姿髖外展機', en: 'Seated Hip Abduction Machine', note: '專攻臀中肌與臀部外側線條' },
+          { zh: '臀推專用靠椅與泡棉護墊', en: 'Hip Thrust Bench & Barbell Pad', note: '保護骨盆不壓痛' },
+          { zh: '翹臀彈力帶', en: 'Fabric Booty Bands', note: '強化臀部啟動與外展控制' }
+        ]
+      },
+      legpress: {
+        label: '腿推', enLabel: 'Leg Press Pod', prefix: 'L', count: 6, icon: 'move-down',
+        roomSize: '約 2.5 坪・1 人專屬',
+        desc: 'Seated Leg Press・Leg Curl・固定軌道',
+        zones: ['thigh'],
+        equipment: [
+          { zh: '坐姿腿推舉機', en: 'Seated Leg Press Machine', note: '固定軌道＋安全撥桿，不扛槓也不傷腰膝' },
+          { zh: '坐姿腿後勾機', en: 'Seated Leg Curl Machine', note: '強化大腿後側與膝關節穩定度' },
+          { zh: '插銷式配重片組', en: 'Selectorized Weight Stack', note: '一根插銷調重量，免手動搬槓片' }
+        ]
+      },
+      stretch: {
+        label: '伸展', enLabel: 'Mobility & Stretch Pod', prefix: 'S', count: 7, icon: 'wind',
+        roomSize: '約 2.2 坪・1 人專屬',
+        desc: 'Stall Bars・TRX・Foam Roller',
+        zones: ['core'],
+        equipment: [
+          { zh: '木質肋木架', en: 'Swedish Stall Bars', note: '多段橫桿幫助開胸、伸展背闊與核心吊掛' },
+          { zh: 'TRX 懸吊系統', en: 'TRX Suspension Trainer', note: '利用體重輔助伸展與深蹲控制' },
+          { zh: '筋膜滾筒與花生球', en: 'Foam Roller & Peanut Ball', note: '久坐緊繃肌群深度按壓放鬆' },
+          { zh: '加厚止滑瑜珈墊', en: 'High-Density Yoga Mat', note: '緩衝舒適，適合核心與地板伸展' }
+        ]
+      },
+      duo: {
+        label: '雙人', enLabel: 'Duo Partner Pod', prefix: 'D', count: 2, icon: 'users',
+        roomSize: '約 4.0 坪・2 人共享',
+        desc: 'Dual TRX・Medicine Ball・雙人訓練椅',
+        zones: ['upper', 'core'],
+        equipment: [
+          { zh: '雙人 TRX 懸吊組', en: 'Dual TRX Suspension Anchors', note: '兩人同步或面對面對拉訓練' },
+          { zh: '藥球架組 (2–6kg)', en: 'Medicine Ball Rack', note: '適合雙人傳接與核心旋轉爆發力' },
+          { zh: '雙人訓練椅與啞鈴組', en: 'Dual Adjustable Benches & Dumbbells', note: '各有獨立器材不用輪流等' },
+          { zh: '雙人寬版瑜珈墊', en: 'Wide Partner Stretch Mats', note: '雙人伸展與動態熱身空間充裕' }
+        ]
+      }
     };
+
     const CAT_KEYS = ['upper', 'glute', 'legpress', 'stretch', 'duo'];
     const ZONES = [
-      { key: 'upper', label: '上半身' },
-      { key: 'glute', label: '臀腿' },
-      { key: 'thigh', label: '大腿' },
-      { key: 'core',  label: '核心伸展' }
+      { key: 'upper', label: '上半身 Upper' },
+      { key: 'glute', label: '臀腿 Glutes' },
+      { key: 'thigh', label: '大腿 Quads/Ham' },
+      { key: 'core',  label: '核心伸展 Core' }
     ];
     const PRESET_STATUS = { U02: 'in-use', G04: 'in-use', L03: 'in-use', S05: 'in-use', D02: 'in-use', S02: 'cleaning' };
 
@@ -110,25 +216,110 @@
       return rooms;
     }
 
-    // 動作庫：setup = 器材設定防呆；cue = 體感口訣；variant = 一機多用變化
+    // 動作庫：中英雙語 + 器材名 + SVG 示意圖型 + 預設組數/重量/次數 + 防呆口訣 + 變化動作
     const EX = {
-      rowing:   { name: '龍門架坐姿划船', zone: 'upper', setup: '龍門架滑輪調至第 5 格', cue: '想像手肘往後口袋插，不要用雙手硬拉', varLabel: '改單手划船', varSetup: '換單手握把、身體微轉向滑輪', varCue: '把手肘「夾」向腰側，左右分開練更容易找到背肌' },
-      bandstretch: { name: '彈力帶肩頸伸展', zone: 'core', setup: '彈力帶固定在肋木架第 3 格', cue: '吐氣時讓肩膀離耳朵越遠越好，微微拉伸就好、不要痛', varLabel: '改開胸伸展', varSetup: '彈力帶固定點升高到頭頂', varCue: '想像胸口往前打開、肩胛骨往後輕夾' },
-      facepull: { name: '滑輪繩索面拉', zone: 'upper', setup: '滑輪調至眼睛高度並掛繩索把手', cue: '想像把繩子拉向兩邊耳朵，手肘比手腕高', varLabel: '改彈力帶站姿面拉', varSetup: '彈力帶綁在肋木架與眼睛同高', varCue: '站穩、胸口挺起，拉開時肩膀不聳' },
-      legpress: { name: '坐姿腿推舉', zone: 'thigh', setup: '腿推機安全撥桿向外撥開', cue: '腳跟踩穩推地板，推到快伸直就好，膝蓋不鎖死', varLabel: '腳位放高練臀', varSetup: '雙腳踩踏板上緣、與肩同寬', varCue: '想像用臀部把踏板推遠，大腿後側會更有感' },
-      hipabd:   { name: '坐姿髖外展', zone: 'glute', setup: '外展機擋板調至大腿外側、起始約 45°', cue: '想像用膝蓋把兩側牆壁推開，臀部外側會痠', varLabel: '身體前傾練臀中肌', varSetup: '上半身前傾約 15°、雙手抓握把', varCue: '前傾後臀部外上側更有擠壓感' },
-      smith:    { name: '史密斯臀推', zone: 'glute', setup: '史密斯安全銷調至腰部高度', cue: '頂起時夾緊屁股像夾住一張紙，不要用腰去挺', varLabel: '改單腳臀橋', varSetup: '卸除槓鈴，單腳踩地、另一腳抬起', varCue: '骨盆保持水平，感受單側臀部發力' },
-      triceps:  { name: '滑輪三頭下壓', zone: 'upper', setup: '滑輪調至最高格並掛直桿把手', cue: '手肘貼住肋骨不動，只讓前臂往下壓', varLabel: '改反手下壓', varSetup: '換成反手握把、重量減輕一點', varCue: '手心朝上時三頭內側更有感，慢慢放回' },
-      incline:  { name: '上斜啞鈴推胸', zone: 'upper', setup: '訓練椅靠背調至 30°（第 2 格）並確認鎖定', cue: '想像把兩側的牆夾向胸口中央，肩膀壓進椅背', varLabel: '改平躺練胸中', varSetup: '椅背放平至 0°', varCue: '平躺時整片胸肌發力，手肘約 45° 打開' },
-      flatpress: { name: '啞鈴平躺推胸', zone: 'upper', setup: '訓練椅靠背放平、啞鈴 6–10kg 起步', cue: '肩胛骨往後下收，推起時想像「推開地板」', varLabel: '椅背調高 30° 練上胸', varSetup: '靠背調高至 30°（第 2 格）', varCue: '角度一變，上胸會更有感，不用多買器材' },
-      curl:     { name: '坐姿啞鈴彎舉', zone: 'upper', setup: '啞鈴 4–8kg、靠背坐穩', cue: '手肘貼身體，想像把拳頭「捧」向肩膀', varLabel: '改錘式握法', varSetup: '手心相對（像握鎚子）', varCue: '前臂與手臂外側一起練，更穩' },
-      legcurl:  { name: '坐姿腿後勾', zone: 'thigh', setup: '護墊調至腳踝上方、膝蓋對齊轉軸', cue: '想像用腳跟把椅墊往屁股方向拉', varLabel: '腳尖勾起', varSetup: '腳尖朝自己方向勾起', varCue: '大腿後側與小腿後側一起被喚醒' },
-      foam:     { name: '筋膜滾筒放鬆', zone: 'core', setup: '滾筒放墊面，選軟版滾筒', cue: '慢慢滾、停在痠點深呼吸 20 秒，不要快速來回', varLabel: '改花生球放鬆上背', varSetup: '花生球夾在脊椎兩側', varCue: '避開脊椎骨頭，只壓兩側肌肉' },
-      wallbar:  { name: '肋木架延展', zone: 'core', setup: '雙手握肋木架與肩同高格', cue: '想像胸口往地板壓，背部兩側被慢慢拉長', varLabel: '改側彎延展', varSetup: '單手握高格、身體往另一側彎', varCue: '側腰拉長，呼吸往肋骨側邊送' },
-      trx:      { name: 'TRX 輔助伸展', zone: 'core', setup: 'TRX 吊帶調至半身高、兩側同刻度', cue: '把重量交給吊帶，想像身體被輕輕放長', varLabel: '改 TRX 輔助深蹲', varSetup: '吊帶縮短至胸口高度', varCue: '用手拉住吊帶協助起身，保護膝蓋' },
-      duoTrx:   { name: '雙人 TRX 對拉', zone: 'upper', setup: '雙人錨點調至同一高度、兩人各握一端', cue: '想像和夥伴互相拉開，手臂保持伸直', varLabel: '改單手對拉', varSetup: '各用單手握把、另一手扶腰', varCue: '身體不被拉歪，核心收緊' },
-      duoBall:  { name: '雙人藥球傳接', zone: 'core', setup: '藥球選 3kg、兩人相距約 2 公尺', cue: '用胸口發力把球「送」出去，不是用手甩', varLabel: '改側拋', varSetup: '兩人側身站立', varCue: '轉腰帶動，核心一起發力' },
-      duoStretch: { name: '雙人互助伸展', zone: 'core', setup: '雙人墊上背對背坐、膝蓋微彎', cue: '靠著對方呼吸放鬆，不要硬拉', varLabel: '改前後互推', varSetup: '面對面坐、雙腳抵住對方', varCue: '輪流輕拉，感覺大腿後側被拉長' }
+      rowing: {
+        name: '龍門架坐姿划船', en: 'Seated Cable Row', equipEn: 'Dual Cable Machine',
+        zone: 'upper', diagram: 'cableRow', trackType: 'weight', defaultSets: 3, defaultWeight: 15, weightStep: 2.5, defaultReps: 12,
+        setup: '龍門架滑輪調至第 5 格', cue: '想像手肘往後口袋插，不要用雙手硬拉',
+        varLabel: '改單手划船', varEn: 'Single-Arm Cable Row', varSetup: '換單手握把、身體微轉向滑輪', varCue: '把手肘「夾」向腰側，左右分開練更容易找到背肌'
+      },
+      bandstretch: {
+        name: '彈力帶肩頸伸展', en: 'Band Shoulder Stretch', equipEn: 'Resistance Band + Stall Bars',
+        zone: 'core', diagram: 'bandStretch', trackType: 'timed', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 30,
+        setup: '彈力帶固定在肋木架第 3 格', cue: '吐氣時讓肩膀離耳朵越遠越好，微微拉伸就好、不要痛',
+        varLabel: '改開胸伸展', varEn: 'Band Chest Opener', varSetup: '彈力帶固定點升高到頭頂', varCue: '想像胸口往前打開、肩胛骨往後輕夾'
+      },
+      facepull: {
+        name: '滑輪繩索面拉', en: 'Cable Rope Face Pull', equipEn: 'Dual Cable Machine',
+        zone: 'upper', diagram: 'facePull', trackType: 'weight', defaultSets: 3, defaultWeight: 10, weightStep: 2.5, defaultReps: 15,
+        setup: '滑輪調至眼睛高度並掛繩索把手', cue: '想像把繩子拉向兩邊耳朵，手肘比手腕高',
+        varLabel: '改彈力帶面拉', varEn: 'Band Face Pull', varSetup: '彈力帶綁在肋木架與眼睛同高', varCue: '站穩、胸口挺起，拉開時肩膀不聳'
+      },
+      legpress: {
+        name: '坐姿腿推舉', en: 'Seated Leg Press', equipEn: 'Seated Leg Press Machine',
+        zone: 'thigh', diagram: 'legPress', trackType: 'weight', defaultSets: 3, defaultWeight: 40, weightStep: 5, defaultReps: 12,
+        setup: '腿推機安全撥桿向外撥開', cue: '腳跟踩穩推地板，推到快伸直就好，膝蓋不鎖死',
+        varLabel: '腳位放高練臀', varEn: 'High-Foot Leg Press (Glutes)', varSetup: '雙腳踩踏板上緣、與肩同寬', varCue: '想像用臀部把踏板推遠，大腿後側會更有感'
+      },
+      hipabd: {
+        name: '坐姿髖外展', en: 'Seated Hip Abduction', equipEn: 'Hip Abduction Machine',
+        zone: 'glute', diagram: 'hipAbd', trackType: 'weight', defaultSets: 3, defaultWeight: 25, weightStep: 5, defaultReps: 15,
+        setup: '外展機擋板調至大腿外側、起始約 45°', cue: '想像用膝蓋把兩側牆壁推開，臀部外側會痠',
+        varLabel: '前傾練臀中肌', varEn: 'Leaning-Forward Abduction', varSetup: '上半身前傾約 15°、雙手抓握把', varCue: '前傾後臀部外上側更有擠壓感'
+      },
+      smith: {
+        name: '史密斯臀推', en: 'Smith Machine Hip Thrust', equipEn: 'Smith Machine',
+        zone: 'glute', diagram: 'smithThrust', trackType: 'weight', defaultSets: 3, defaultWeight: 25, weightStep: 2.5, defaultReps: 12,
+        setup: '史密斯安全銷調至腰部高度', cue: '頂起時夾緊屁股像夾住一張紙，不要用腰去挺',
+        varLabel: '改單腳臀橋', varEn: 'Single-Leg Glute Bridge', varSetup: '卸除槓鈴，單腳踩地、另一腳抬起', varCue: '骨盆保持水平，感受單側臀部發力'
+      },
+      triceps: {
+        name: '滑輪三頭下壓', en: 'Cable Triceps Pushdown', equipEn: 'Dual Cable Machine',
+        zone: 'upper', diagram: 'tricepsPush', trackType: 'weight', defaultSets: 3, defaultWeight: 12.5, weightStep: 2.5, defaultReps: 12,
+        setup: '滑輪調至最高格並掛直桿把手', cue: '手肘貼住肋骨不動，只讓前臂往下壓',
+        varLabel: '改反手下壓', varEn: 'Reverse-Grip Pushdown', varSetup: '換成反手握把、重量減輕一點', varCue: '手心朝上時三頭內側更有感，慢慢放回'
+      },
+      incline: {
+        name: '上斜啞鈴推胸', en: 'Incline Dumbbell Press', equipEn: 'Adjustable Bench + Dumbbells',
+        zone: 'upper', diagram: 'dbPress', trackType: 'weight', defaultSets: 3, defaultWeight: 8, weightStep: 2, defaultReps: 10,
+        setup: '訓練椅靠背調至 30°（第 2 格）並確認鎖定', cue: '想像把兩側的牆夾向胸口中央，肩膀壓進椅背',
+        varLabel: '改平躺練胸中', varEn: 'Flat Dumbbell Press', varSetup: '椅背放平至 0°', varCue: '平躺時整片胸肌發力，手肘約 45° 打開'
+      },
+      flatpress: {
+        name: '啞鈴平躺推胸', en: 'Flat Dumbbell Bench Press', equipEn: 'Adjustable Bench + Dumbbells',
+        zone: 'upper', diagram: 'dbPress', trackType: 'weight', defaultSets: 3, defaultWeight: 10, weightStep: 2, defaultReps: 10,
+        setup: '訓練椅靠背放平、啞鈴 6–10kg 起步', cue: '肩胛骨往後下收，推起時想像「推開地板」',
+        varLabel: '椅背調 30° 練上胸', varEn: '30° Incline Dumbbell Press', varSetup: '靠背調高至 30°（第 2 格）', varCue: '角度一變，上胸會更有感，不用多買器材'
+      },
+      curl: {
+        name: '坐姿啞鈴彎舉', en: 'Seated Dumbbell Curl', equipEn: 'Dumbbells + Bench',
+        zone: 'upper', diagram: 'dbCurl', trackType: 'weight', defaultSets: 3, defaultWeight: 6, weightStep: 2, defaultReps: 12,
+        setup: '啞鈴 4–8kg、靠背坐穩', cue: '手肘貼身體，想像把拳頭「捧」向肩膀',
+        varLabel: '改錘式握法', varEn: 'Hammer Curl', varSetup: '手心相對（像握鎚子）', varCue: '前臂與手臂外側一起練，更穩'
+      },
+      legcurl: {
+        name: '坐姿腿後勾', en: 'Seated Leg Curl', equipEn: 'Seated Leg Curl Machine',
+        zone: 'thigh', diagram: 'legCurl', trackType: 'weight', defaultSets: 3, defaultWeight: 20, weightStep: 5, defaultReps: 12,
+        setup: '護墊調至腳踝上方、膝蓋對齊轉軸', cue: '想像用腳跟把椅墊往屁股方向拉',
+        varLabel: '腳尖勾起加強', varEn: 'Dorsiflexed Leg Curl', varSetup: '腳尖朝自己方向勾起', varCue: '大腿後側與小腿後側一起被喚醒'
+      },
+      foam: {
+        name: '筋膜滾筒放鬆', en: 'Foam Roller Release', equipEn: 'Foam Roller',
+        zone: 'core', diagram: 'foamRoll', trackType: 'timed', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 30,
+        setup: '滾筒放墊面，選軟版滾筒', cue: '慢慢滾、停在痠點深呼吸 20 秒，不要快速來回',
+        varLabel: '改花生球鬆上背', varEn: 'Peanut Ball Thoracic Release', varSetup: '花生球夾在脊椎兩側', varCue: '避開脊椎骨頭，只壓兩側肌肉'
+      },
+      wallbar: {
+        name: '肋木架延展', en: 'Stall Bar Thoracic Stretch', equipEn: 'Swedish Stall Bars',
+        zone: 'core', diagram: 'stallBar', trackType: 'timed', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 30,
+        setup: '雙手握肋木架與肩同高格', cue: '想像胸口往地板壓，背部兩側被慢慢拉長',
+        varLabel: '改側彎延展', varEn: 'Lateral Side Bend Stretch', varSetup: '單手握高格、身體往另一側彎', varCue: '側腰拉長，呼吸往肋骨側邊送'
+      },
+      trx: {
+        name: 'TRX 輔助伸展', en: 'TRX Assisted Stretch', equipEn: 'TRX Suspension Trainer',
+        zone: 'core', diagram: 'trxStretch', trackType: 'timed', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 30,
+        setup: 'TRX 吊帶調至半身高、兩側同刻度', cue: '把重量交給吊帶，想像身體被輕輕放長',
+        varLabel: '改輔助深蹲', varEn: 'TRX Assisted Squat', varSetup: '吊帶縮短至胸口高度', varCue: '用手拉住吊帶協助起身，保護膝蓋'
+      },
+      duoTrx: {
+        name: '雙人 TRX 對拉', en: 'Partner TRX Row', equipEn: 'Dual TRX Suspension',
+        zone: 'upper', diagram: 'duoPartner', trackType: 'bodyweight', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 12,
+        setup: '雙人錨點調至同一高度、兩人各握一端', cue: '想像和夥伴互相拉開，手臂保持伸直',
+        varLabel: '改單手對拉', varEn: 'Single-Arm Partner Row', varSetup: '各用單手握把、另一手扶腰', varCue: '身體不被拉歪，核心收緊'
+      },
+      duoBall: {
+        name: '雙人藥球傳接', en: 'Partner Med Ball Pass', equipEn: 'Medicine Ball',
+        zone: 'core', diagram: 'duoPartner', trackType: 'weight', defaultSets: 3, defaultWeight: 3, weightStep: 1, defaultReps: 15,
+        setup: '藥球選 3kg、兩人相距約 2 公尺', cue: '用胸口發力把球「送」出去，不是用手甩',
+        varLabel: '改側拋訓練', varEn: 'Rotational Med Ball Pass', varSetup: '兩人側身站立', varCue: '轉腰帶動，核心一起發力'
+      },
+      duoStretch: {
+        name: '雙人互助伸展', en: 'Partner Assisted Stretch', equipEn: 'Partner Stretch Mat',
+        zone: 'core', diagram: 'duoPartner', trackType: 'timed', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 30,
+        setup: '雙人墊上背對背坐、膝蓋微彎', cue: '靠著對方呼吸放鬆，不要硬拉',
+        varLabel: '改前後互推', varEn: 'Seated Partner Hamstring Stretch', varSetup: '面對面坐、雙腳抵住對方', varCue: '輪流輕拉，感覺大腿後側被拉長'
+      }
     };
 
     const CAT_PLAN = {
@@ -139,7 +330,6 @@
       duo:      ['duoTrx', 'duoBall', 'duoStretch']
     };
 
-    // 4 個新手情境（Rule-Based 映射，純前端）
     const INTENTS = {
       desk: {
         emoji: '🪑', label: '久坐肩背緊繃', cats: ['upper'],
@@ -170,63 +360,155 @@
       { label: '流汗超舒爽', emoji: '💦' }
     ];
 
+    function makeSets(count, weight, reps) {
+      return Array.from({ length: count }, () => ({ weight, reps, done: true }));
+    }
+
+    function buildExRec(id, sets) {
+      const ex = EX[id];
+      const vol = ex.trackType === 'weight'
+        ? sets.reduce((sum, s) => sum + s.weight * s.reps, 0)
+        : 0;
+      return { id, name: ex.name, en: ex.en, trackType: ex.trackType, sets, volume: vol };
+    }
+
     const INITIAL_RECORDS = [
-      { id: 'r1', date: '2026/11/17', time: '19:10', roomName: '上半身 03 包廂', cat: 'upper',    zones: ['upper'],         duration: 30, mood: '壓力全釋放', done: 3 },
-      { id: 'r2', date: '2026/11/24', time: '20:00', roomName: '伸展 01 包廂',   cat: 'stretch',  zones: ['core'],          duration: 30, mood: '壓力全釋放', done: 3 },
-      { id: 'r3', date: '2026/12/01', time: '19:30', roomName: '臀腿 02 包廂',   cat: 'glute',    zones: ['glute'],         duration: 45, mood: '流汗超舒爽', done: 3 },
-      { id: 'r4', date: '2026/12/08', time: '20:30', roomName: '上半身 05 包廂', cat: 'upper',    zones: ['upper'],         duration: 30, mood: '壓力全釋放', done: 3 }
+      {
+        id: 'r1', date: '2026/11/17', time: '19:10', roomName: '上半身 03 包廂', cat: 'upper',
+        zones: ['upper'], duration: 30, mood: '壓力全釋放', done: 3, totalSets: 9, totalVolume: 1140, prs: [],
+        exercises: [
+          buildExRec('rowing', makeSets(3, 15, 12)),
+          buildExRec('flatpress', makeSets(3, 8, 10)),
+          buildExRec('triceps', makeSets(3, 10, 12))
+        ]
+      },
+      {
+        id: 'r2', date: '2026/11/24', time: '20:00', roomName: '伸展 01 包廂', cat: 'stretch',
+        zones: ['core'], duration: 30, mood: '壓力全釋放', done: 3, totalSets: 9, totalVolume: 0, prs: [],
+        exercises: [
+          buildExRec('foam', makeSets(3, 0, 30)),
+          buildExRec('wallbar', makeSets(3, 0, 30)),
+          buildExRec('trx', makeSets(3, 0, 30))
+        ]
+      },
+      {
+        id: 'r3', date: '2026/12/01', time: '19:30', roomName: '臀腿 02 包廂', cat: 'glute',
+        zones: ['glute', 'thigh'], duration: 45, mood: '流汗超舒爽', done: 3, totalSets: 9, totalVolume: 2925, prs: ['legpress', 'hipabd'],
+        exercises: [
+          buildExRec('legpress', makeSets(3, 35, 12)),
+          buildExRec('hipabd', makeSets(3, 25, 15)),
+          buildExRec('legcurl', makeSets(3, 15, 12))
+        ]
+      },
+      {
+        id: 'r4', date: '2026/12/08', time: '20:30', roomName: '上半身 05 包廂', cat: 'upper',
+        zones: ['upper'], duration: 30, mood: '壓力全釋放', done: 3, totalSets: 9, totalVolume: 1470, prs: ['rowing', 'triceps'],
+        exercises: [
+          buildExRec('rowing', makeSets(3, 20, 12)),
+          buildExRec('flatpress', makeSets(3, 10, 10)),
+          buildExRec('triceps', makeSets(3, 12.5, 12))
+        ]
+      }
     ];
 
     const SLOTS = ['現在', '20:00', '20:30', '21:00'];
     const DURATIONS = [30, 45, 60];
 
     // =========================================================
-    // 單一狀態樹 appState
+    // LocalStorage 持久化讀寫
     // =========================================================
-    function createInitialState() {
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function savePersistentState() {
+      try {
+        const payload = {
+          userRole: appState.userRole,
+          vipCredits: appState.vipCredits,
+          points: appState.points,
+          records: appState.records,
+          weekly: appState.weekly,
+          nextSessionQueued: appState.nextSessionQueued,
+          upcomingBookings: appState.upcomingBookings
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {
+        // Ignore quota / privacy mode errors cleanly
+      }
+    }
+
+    function createInitialState(ignoreStorage = false) {
+      const saved = ignoreStorage ? null : loadSavedData();
       return {
-        userRole: 'vip',
-        vipCredits: 4,
+        userRole: saved && saved.userRole ? saved.userRole : 'vip',
+        vipCredits: saved && typeof saved.vipCredits === 'number' ? saved.vipCredits : 4,
         activeTab: 'booking',
         activeFilter: 'all',
         rooms: buildRooms(),
-        intent: null,            // 'desk' | 'knee' | 'arms' | 'relax' | null
-        activeBooking: null,     // { roomId, slot, duration, remainingSeconds, plan[], done[], variants{} }
+        intent: null,
+        activeBooking: null,   // { roomId, slot, duration, remainingSeconds, plan[], logs:{}, variants:{}, diagramsOpen:{} }
+        upcomingBookings: saved && Array.isArray(saved.upcomingBookings) ? saved.upcomingBookings : [],
         isDoorUnlocked: false,
         lightMode: 'standard',
         temp: 22,
-        coachRequest: 'idle',    // idle | pending | accepted
-        emergency: 'idle',       // idle | confirm | active | responding
+        coachRequest: 'idle',
+        emergency: 'idle',
         emergencyMeta: null,
-        points: 120,
-        records: JSON.parse(JSON.stringify(INITIAL_RECORDS)),
-        weekly: { streak: 4, weekDone: 1, goal: 2, shields: 2, shieldActive: false, goalMet: false },
-        nextSessionQueued: false,
-        sheet: null,             // { roomId, slot, duration }
-        settlement: null,        // { recordId, mood, moodRewarded, summary }
-        demoMenuOpen: false,
-        toast: null
+        restTimerSeconds: 0,
+        points: saved && typeof saved.points === 'number' ? saved.points : 120,
+        records: saved && Array.isArray(saved.records) && saved.records.length > 0
+          ? saved.records
+          : JSON.parse(JSON.stringify(INITIAL_RECORDS)),
+        weekly: saved && saved.weekly
+          ? saved.weekly
+          : { streak: 4, weekDone: 1, goal: 2, shields: 2, shieldActive: false, goalMet: false },
+        nextSessionQueued: saved ? Boolean(saved.nextSessionQueued) : false,
+        progressExId: 'rowing',
+        expandedRecordId: null,
+        sheet: null,           // { roomId, slot, duration }
+        settlement: null,      // { recordId, mood, summary, goalJustMet, prs }
+        demoMenuOpen: false
       };
     }
 
-    let appState = createInitialState();
+    let appState = createInitialState(false);
     let toastTimer = null;
     let lastHtml = '';
     let animateNext = false;
     let resetScrollNext = false;
+    let prevOverlayKey = null;
 
     // =========================================================
-    // 工具
+    // 工具與歷史成績推算
     // =========================================================
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const icon = (name, cls) => '<i data-lucide="' + name + '" class="' + (cls || 'w-4 h-4') + '"></i>';
     const getRoom = id => appState.rooms.find(r => r.id === id);
-    const fmtTime = sec => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    const fmtTime = sec => String(Math.floor(Math.max(0, sec) / 60)).padStart(2, '0') + ':' + String(Math.max(0, sec) % 60).padStart(2, '0');
+    const fmtNum = n => Number.isInteger(n) ? String(n) : String(Number(n.toFixed(1)));
 
-    function showToast(msg) {
-      appState.toast = msg;
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { appState.toast = null; render(); }, 2600);
+    // 獨立 Toast 層：不觸發整頁 render()，消除閃爍
+    function showToast(msg, tone = 'dark') {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      const layer = document.getElementById('toastLayer');
+      if (!layer) return;
+      const cls = tone === 'success'
+        ? 'bg-emerald-900/95 border border-emerald-400/35 text-white'
+        : tone === 'warn'
+        ? 'bg-amber-950/95 border border-amber-400/45 text-amber-50'
+        : 'bg-slate-900/95 border border-white/10 text-white';
+      layer.innerHTML = '<div class="animate-toast max-w-full ' + cls + ' text-[12px] font-bold rounded-full px-4 py-2 shadow-xl text-center">' + esc(msg) + '</div>';
+      toastTimer = setTimeout(() => {
+        layer.innerHTML = '';
+        toastTimer = null;
+      }, 2800);
     }
 
     function planFor(room) {
@@ -245,10 +527,199 @@
       return null;
     }
 
+    function getExerciseHistoryStats(exId) {
+      const sessions = [];
+      appState.records.forEach(r => {
+        if (!Array.isArray(r.exercises)) return;
+        const found = r.exercises.find(e => e.id === exId);
+        if (found && Array.isArray(found.sets) && found.sets.length > 0) {
+          const maxWeight = Math.max(...found.sets.map(s => Number(s.weight) || 0));
+          const maxReps = Math.max(...found.sets.map(s => Number(s.reps) || 0));
+          const volume = found.sets.reduce((acc, s) => acc + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+          sessions.push({
+            date: r.date,
+            shortDate: r.date.slice(5),
+            sets: found.sets,
+            maxWeight,
+            maxReps,
+            volume
+          });
+        }
+      });
+      if (sessions.length === 0) return { sessions: [], last: null, bestWeight: 0, bestVolume: 0 };
+      return {
+        sessions,
+        last: sessions[sessions.length - 1],
+        bestWeight: Math.max(...sessions.map(s => s.maxWeight)),
+        bestVolume: Math.max(...sessions.map(s => s.volume))
+      };
+    }
+
+    function initLogsForPlan(plan, customOverrides = null) {
+      const logs = {};
+      plan.forEach(exId => {
+        if (customOverrides && customOverrides[exId]) {
+          logs[exId] = customOverrides[exId].map(s => ({ weight: s.weight, reps: s.reps, done: Boolean(s.done) }));
+          return;
+        }
+        const ex = EX[exId];
+        const stats = getExerciseHistoryStats(exId);
+        if (stats.last && stats.last.sets.length > 0) {
+          logs[exId] = stats.last.sets.map(s => ({ weight: Number(s.weight) || 0, reps: Number(s.reps) || ex.defaultReps, done: false }));
+        } else {
+          logs[exId] = Array.from({ length: ex.defaultSets }, () => ({
+            weight: ex.defaultWeight,
+            reps: ex.defaultReps,
+            done: false
+          }));
+        }
+      });
+      return logs;
+    }
+
     function setTab(tab) {
       appState.activeTab = tab;
       animateNext = true;
       resetScrollNext = true;
+    }
+
+    // =========================================================
+    // 圖片與動作 SVG 圖解元件
+    // =========================================================
+    function renderRoomPhoto(catKey, heightCls = 'h-40') {
+      const c = CATS[catKey];
+      const src = MEDIA_CONFIG.rooms[catKey] || '';
+      const fallbackSvg =
+        '<div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 text-white p-4">' +
+          icon(c.icon, 'w-10 h-10 text-orange-400 mb-1.5') +
+          '<p class="text-xs font-extrabold">' + esc(c.label) + ' ' + esc(c.enLabel) + '</p>' +
+          '<p class="text-[11px] text-slate-300 mt-0.5">' + esc(c.desc) + '</p>' +
+        '</div>';
+
+      return '<div class="relative w-full ' + heightCls + ' rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-sm">' +
+        (src
+          ? '<img src="' + esc(src) + '" alt="' + esc(c.label + ' ' + c.enLabel) + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" />' +
+            '<div style="display:none" class="w-full h-full flex-col items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-white">' + icon(c.icon, 'w-9 h-9 text-orange-400 mb-1') + '<span class="text-xs font-bold">' + esc(c.enLabel) + '</span></div>'
+          : fallbackSvg) +
+        '<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-3 pt-7 flex items-end justify-between gap-2">' +
+          '<div>' +
+            '<p class="text-[10px] font-bold text-orange-300 uppercase tracking-wider">' + esc(c.enLabel) + '</p>' +
+            '<p class="text-[12px] font-extrabold text-white">' + esc(c.roomSize) + '</p>' +
+          '</div>' +
+          '<span class="px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-bold text-white border border-white/15">獨立門禁・無攝影機</span>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function getExerciseSvgScene(diagramKey) {
+      const O = '#F97316';
+      const G = '#475569';
+      const L = '#94A3B8';
+      const B = '#CBD5E1';
+      const scenes = {
+        cableRow:
+          '<rect x="26" y="16" width="8" height="92" rx="2" fill="' + G + '"/><rect x="14" y="24" width="26" height="58" rx="3" fill="#334155"/><circle cx="34" cy="64" r="4" fill="' + O + '"/>' +
+          '<rect x="92" y="84" width="84" height="10" rx="4" fill="' + G + '"/><rect x="108" y="94" width="8" height="14" fill="' + G + '"/><rect x="156" y="94" width="8" height="14" fill="' + G + '"/>' +
+          '<circle cx="144" cy="40" r="9" fill="' + B + '"/><path d="M144 50 L148 84" stroke="' + B + '" stroke-width="9" stroke-linecap="round"/><path d="M146 82 L100 84 L74 88" stroke="' + L + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+          '<path d="M140 56 L112 64 L82 64" stroke="' + O + '" stroke-width="6" stroke-linecap="round" fill="none"/><line x1="38" y1="64" x2="82" y2="64" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="3 2"/>' +
+          '<path d="M88 52 L114 52 M108 47 L115 52 L108 57" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="192" y="40" fill="#FDBA74" font-size="10" font-weight="700">手肘往後夾</text><text x="192" y="54" fill="#94A3B8" font-size="9">Chest up, pull back</text>',
+        facePull:
+          '<rect x="30" y="14" width="10" height="96" rx="2" fill="' + G + '"/><circle cx="40" cy="36" r="4" fill="' + O + '"/><line x1="44" y1="36" x2="112" y2="38" stroke="#E2E8F0" stroke-width="2"/>' +
+          '<circle cx="148" cy="34" r="9" fill="' + B + '"/><path d="M148 44 L152 78 L142 108 M152 78 L166 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M144 48 L122 38 L112 38" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round" fill="none"/>' +
+          '<path d="M100 24 L132 24 M126 19 L133 24 L126 29" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="186" y="42" fill="#FDBA74" font-size="10" font-weight="700">拉向兩側耳朵</text><text x="186" y="56" fill="#94A3B8" font-size="9">Elbows high</text>',
+        tricepsPush:
+          '<rect x="36" y="14" width="12" height="96" rx="2" fill="' + G + '"/><line x1="48" y1="20" x2="90" y2="20" stroke="' + G + '" stroke-width="5"/><circle cx="88" cy="22" r="4" fill="' + O + '"/><line x1="88" y1="26" x2="88" y2="62" stroke="#E2E8F0" stroke-width="2"/>' +
+          '<circle cx="118" cy="34" r="9" fill="' + B + '"/><path d="M118 44 L122 78 L116 108 M122 78 L134 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M116 48 L110 62 L88 62" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round" fill="none"/>' +
+          '<path d="M74 56 L74 84 M69 78 L74 85 L79 78" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="158" y="46" fill="#FDBA74" font-size="10" font-weight="700">大臂貼肋骨</text><text x="158" y="60" fill="#94A3B8" font-size="9">Extend forearm down</text>',
+        dbPress:
+          '<path d="M56 90 L146 90 M74 90 L70 108 M132 90 L136 108" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M96 90 L64 62" stroke="#334155" stroke-width="10" stroke-linecap="round"/>' +
+          '<circle cx="62" cy="48" r="8.5" fill="' + B + '"/><path d="M70 58 L104 82 L138 82 L148 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M76 62 L86 42" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/><rect x="76" y="34" width="20" height="8" rx="3" fill="' + O + '"/>' +
+          '<path d="M104 54 L104 26 M99 32 L104 25 L109 32" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="164" y="42" fill="#FDBA74" font-size="10" font-weight="700">肩胛收緊上推</text><text x="164" y="56" fill="#94A3B8" font-size="9">Press &amp; squeeze chest</text>',
+        dbCurl:
+          '<path d="M84 86 L124 86 M94 86 L92 108 M116 86 L118 108 M84 54 L84 86" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="96" cy="36" r="8.5" fill="' + B + '"/><path d="M96 46 L96 82 L124 82 L128 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M96 52 L100 72 L122 58" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round" fill="none"/><circle cx="125" cy="55" r="5.5" fill="' + O + '"/>' +
+          '<path d="M136 74 A20 20 0 0 0 132 46 M127 51 L132 45 L138 49" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="160" y="48" fill="#FDBA74" font-size="10" font-weight="700">手肘固定不晃</text><text x="160" y="62" fill="#94A3B8" font-size="9">Curl up with control</text>',
+        legPress:
+          '<path d="M40 106 L160 106 M52 106 L52 54 L96 88" stroke="' + G + '" stroke-width="6" stroke-linecap="round" fill="none"/><line x1="154" y1="36" x2="154" y2="80" stroke="' + L + '" stroke-width="7" stroke-linecap="round"/>' +
+          '<circle cx="62" cy="48" r="8.5" fill="' + B + '"/><path d="M68 58 L84 84" stroke="' + B + '" stroke-width="8.5" stroke-linecap="round"/>' +
+          '<path d="M84 84 L116 64 L150 56" stroke="' + O + '" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M114 42 L140 36 M133 32 L141 36 L135 42" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="174" y="46" fill="#FDBA74" font-size="10" font-weight="700">腳跟推・膝不鎖死</text><text x="174" y="60" fill="#94A3B8" font-size="9">Fixed track, push heels</text>',
+        hipAbd:
+          '<path d="M56 106 L136 106 M74 106 L74 52 M74 84 L112 84" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="84" cy="36" r="8.5" fill="' + B + '"/><path d="M84 46 L86 80 L118 82 L124 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<rect x="100" y="72" width="16" height="10" rx="3" fill="' + O + '"/>' +
+          '<path d="M126 68 L148 68 M142 63 L149 68 L142 73" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="166" y="48" fill="#FDBA74" font-size="10" font-weight="700">膝蓋向外推開</text><text x="166" y="62" fill="#94A3B8" font-size="9">Push pads outward</text>',
+        smithThrust:
+          '<path d="M50 106 L94 106 M58 106 L58 68 L84 68" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<line x1="122" y1="16" x2="122" y2="108" stroke="' + G + '" stroke-width="5"/><circle cx="122" cy="64" r="9" fill="' + O + '"/>' +
+          '<circle cx="56" cy="56" r="8" fill="' + B + '"/><path d="M66 64 L120 66 L142 76 L144 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M108 50 L108 26 M103 32 L108 25 L113 32" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="164" y="44" fill="#FDBA74" font-size="10" font-weight="700">夾緊臀部頂起</text><text x="164" y="58" fill="#94A3B8" font-size="9">Drive hips up, chin tucked</text>',
+        legCurl:
+          '<path d="M52 106 L124 106 M64 106 L64 52 M64 82 L106 82" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="76" cy="36" r="8.5" fill="' + B + '"/><path d="M76 46 L76 78 L114 78" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M114 78 L104 104" stroke="' + O + '" stroke-width="7.5" stroke-linecap="round"/><circle cx="102" cy="100" r="5" fill="' + O + '"/>' +
+          '<path d="M132 82 A20 20 0 0 1 114 108 M119 102 L113 108 L122 110" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="158" y="46" fill="#FDBA74" font-size="10" font-weight="700">腳跟往後勾回</text><text x="158" y="60" fill="#94A3B8" font-size="9">Curl heels under seat</text>',
+        bandStretch:
+          '<line x1="36" y1="18" x2="36" y2="108" stroke="' + G + '" stroke-width="6"/><line x1="36" y1="42" x2="102" y2="54" stroke="' + O + '" stroke-width="3"/>' +
+          '<circle cx="122" cy="36" r="8.5" fill="' + B + '"/><path d="M122 46 L122 80 L114 108 M122 80 L132 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M118 52 L102 54" stroke="' + O + '" stroke-width="5" stroke-linecap="round"/>' +
+          '<text x="164" y="48" fill="#FDBA74" font-size="10" font-weight="700">吐氣放鬆肩膀</text><text x="164" y="62" fill="#94A3B8" font-size="9">Gentle stretch, breathe</text>',
+        foamRoll:
+          '<line x1="36" y1="104" x2="176" y2="104" stroke="' + G + '" stroke-width="4" stroke-linecap="round"/><circle cx="96" cy="94" r="9" fill="' + O + '"/>' +
+          '<circle cx="62" cy="70" r="8" fill="' + B + '"/><path d="M72 74 L100 84 L132 76 L154 102" stroke="' + B + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M78 114 L118 114 M84 110 L77 114 L84 118 M112 110 L119 114 L112 118" stroke="' + O + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="176" y="46" fill="#FDBA74" font-size="10" font-weight="700">慢速滾動深呼吸</text><text x="176" y="60" fill="#94A3B8" font-size="9">Pause 20s on tight spots</text>',
+        stallBar:
+          '<path d="M40 16 L40 108 M64 16 L64 108 M40 28 L64 28 M40 44 L64 44 M40 60 L64 60 M40 76 L64 76 M40 92 L64 92" stroke="' + G + '" stroke-width="4" stroke-linecap="round"/>' +
+          '<circle cx="96" cy="48" r="8.5" fill="' + B + '"/><path d="M106 54 L124 72 L124 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M102 52 L64 44" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/>' +
+          '<path d="M98 66 L98 86 M93 80 L98 87 L103 80" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="156" y="48" fill="#FDBA74" font-size="10" font-weight="700">胸口輕壓拉長背</text><text x="156" y="62" fill="#94A3B8" font-size="9">Sink chest toward floor</text>',
+        trxStretch:
+          '<line x1="66" y1="12" x2="94" y2="62" stroke="' + O + '" stroke-width="3"/><circle cx="66" cy="12" r="4" fill="' + G + '"/>' +
+          '<circle cx="122" cy="42" r="8.5" fill="' + B + '"/><path d="M124 52 L134 82 L128 108 M134 82 L144 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M120 56 L94 62" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/>' +
+          '<text x="166" y="48" fill="#FDBA74" font-size="10" font-weight="700">重心交給吊帶</text><text x="166" y="62" fill="#94A3B8" font-size="9">Lean back &amp; lengthen</text>',
+        duoPartner:
+          '<circle cx="72" cy="36" r="8.5" fill="' + B + '"/><path d="M72 46 L68 80 L60 108 M68 80 L78 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<circle cx="148" cy="36" r="8.5" fill="' + B + '"/><path d="M148 46 L152 80 L142 108 M152 80 L160 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M74 54 L106 54 M146 54 L114 54" stroke="' + O + '" stroke-width="5" stroke-linecap="round"/><circle cx="110" cy="54" r="6" fill="' + O + '"/>' +
+          '<text x="180" y="48" fill="#FDBA74" font-size="10" font-weight="700">雙人同步節奏</text><text x="180" y="62" fill="#94A3B8" font-size="9">Partner core control</text>'
+      };
+      return scenes[diagramKey] || scenes.cableRow;
+    }
+
+    function renderExerciseDiagram(exId, isAlt = false) {
+      const ex = EX[exId];
+      const customSrc = MEDIA_CONFIG.exercises[exId] || '';
+      const displayName = isAlt ? ex.varLabel.replace(/^改/, '') : ex.name;
+      const displayEn = isAlt ? ex.varEn : ex.en;
+
+      const svgHtml =
+        '<div class="relative rounded-xl bg-slate-900 border border-slate-700 overflow-hidden">' +
+          '<div class="flex items-center justify-between px-2.5 py-1.5 border-b border-white/10 text-[10px]">' +
+            '<span class="font-bold text-orange-300">' + esc(displayName) + '</span>' +
+            '<span class="text-slate-400 font-semibold">' + esc(displayEn) + '</span>' +
+          '</div>' +
+          '<svg viewBox="0 0 280 124" class="w-full h-28 block" aria-label="' + esc(ex.en) + '">' +
+            '<defs><pattern id="g-' + exId + '" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/></pattern></defs>' +
+            '<rect width="280" height="124" fill="url(#g-' + exId + ')"/>' +
+            getExerciseSvgScene(ex.diagram) +
+          '</svg>' +
+        '</div>';
+
+      if (!customSrc) return svgHtml;
+
+      return '<div class="mt-2">' +
+        '<div class="relative rounded-xl bg-slate-900 border border-slate-700 overflow-hidden">' +
+          '<img src="' + esc(customSrc) + '" alt="' + esc(ex.en) + '" class="w-full h-32 object-cover" onerror="this.parentElement.style.display=\'none\';this.parentElement.nextElementSibling.style.display=\'block\'" />' +
+          '<div class="px-2.5 py-1 bg-slate-900/90 text-[10px] font-bold text-orange-300 flex justify-between"><span>' + esc(displayName) + '</span><span class="text-slate-400">' + esc(displayEn) + '</span></div>' +
+        '</div>' +
+        '<div style="display:none">' + svgHtml + '</div>' +
+      '</div>';
     }
 
     // =========================================================
@@ -259,7 +730,7 @@
       const chips = keys.map(k => {
         const it = INTENTS[k];
         const on = appState.intent === k;
-        return '<button data-action="intent" data-value="' + k + '" class="text-left rounded-xl px-3 py-2.5 text-[13px] font-bold border transition ' +
+        return '<button data-action="intent" data-value="' + k + '" class="text-left rounded-xl px-3 py-2.5 text-[12.5px] font-bold border transition ' +
           (on ? 'bg-orange-500 text-white border-orange-500 shadow-md' : 'bg-white/10 text-white border-white/20 active:bg-white/20') + '">' +
           it.emoji + ' ' + it.label + '</button>';
       }).join('');
@@ -269,15 +740,19 @@
         const it = INTENTS[appState.intent];
         const rec = recommendedRoom();
         const names = it.cats.map(c => CATS[c].label + '包廂').join('／');
-        const planChips = it.plan.map((id, i) => '<span class="inline-flex items-center gap-1 bg-white/15 text-white rounded-full px-2 py-1 text-[11px] font-semibold">' + (i + 1) + '. ' + esc(EX[id].name) + '</span>').join('');
+        const planChips = it.plan.map((id, i) =>
+          '<span class="inline-flex items-center gap-1 bg-white/15 text-white rounded-full px-2.5 py-1 text-[10.5px] font-semibold">' +
+            (i + 1) + '. ' + esc(EX[id].name) + ' <span class="text-orange-200">' + esc(EX[id].en) + '</span>' +
+          '</span>'
+        ).join('');
         result =
           '<div class="mt-3 rounded-xl bg-white p-3 animate-modal">' +
-            '<p class="text-[13px] font-bold text-slate-800 leading-snug">' + icon('sparkles', 'w-4 h-4 inline text-orange-500 mr-1') +
-              (rec ? '推薦『' + esc(rec.name) + '』：' : '推薦' + names + '（目前暫無空房，可稍後再看）：') + esc(it.reason) + '</p>' +
-            '<p class="mt-2 text-[11px] font-bold text-slate-500">已帶入預約流程的專屬 3 動作課表</p>' +
+            '<p class="text-[12.5px] font-bold text-slate-800 leading-snug">' + icon('sparkles', 'w-4 h-4 inline text-orange-500 mr-1') +
+              (rec ? '推薦『' + esc(rec.name) + '』：' : '推薦' + names + '（可點進預約稍後時段）：') + esc(it.reason) + '</p>' +
+            '<p class="mt-2 text-[11px] font-bold text-slate-500">已帶入預約流程的專屬 3 動作課表（中英對照）</p>' +
             '<div class="mt-1 flex flex-wrap gap-1 bg-slate-800 rounded-lg p-2">' + planChips + '</div>' +
             '<div class="mt-2 flex gap-2">' +
-              (rec ? '<button data-action="book-open" data-id="' + rec.id + '" class="flex-1 bg-orange-500 text-white rounded-lg py-2 text-[13px] font-extrabold active:scale-95 transition">預約 ' + esc(rec.name) + '</button>' : '') +
+              (rec ? '<button data-action="book-open" data-id="' + rec.id + '" class="flex-1 bg-orange-500 text-white rounded-lg py-2 text-[12.5px] font-extrabold active:scale-95 transition">看空間 / 預約 ' + esc(rec.name) + '</button>' : '') +
               '<button data-action="intent-clear" class="px-3 py-2 text-[12px] font-bold text-slate-500 rounded-lg bg-slate-100">清除</button>' +
             '</div>' +
           '</div>';
@@ -294,25 +769,27 @@
       const c = CATS[room.cat];
       const statusMap = {
         'available': { t: '空閒可預約', cls: 'text-emerald-600', dot: 'bg-emerald-500' },
-        'in-use': { t: '使用中・剩 ' + room.remainingMins + ' 分', cls: 'text-rose-500', dot: 'bg-rose-500' },
-        'reserved': { t: '你已預約', cls: 'text-orange-600', dot: 'bg-orange-500' },
-        'cleaning': { t: '清消中', cls: 'text-amber-600', dot: 'bg-amber-500' }
+        'in-use':    { t: '使用中・剩 ' + room.remainingMins + ' 分', cls: 'text-rose-500', dot: 'bg-rose-500' },
+        'reserved':  { t: '你已預約', cls: 'text-orange-600', dot: 'bg-orange-500' },
+        'cleaning':  { t: '清消中', cls: 'text-amber-600', dot: 'bg-amber-500' }
       };
       const st = statusMap[room.status];
       let btn;
-      if (room.status === 'available') {
-        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-900 text-white rounded-lg py-1.5 text-[12px] font-bold active:scale-95 transition">立即預約</button>';
-      } else if (room.status === 'reserved') {
-        btn = '<button data-action="tab" data-value="mypod" class="mt-2 w-full bg-orange-500 text-white rounded-lg py-1.5 text-[12px] font-bold">前往我的包廂</button>';
+      if (room.status === 'reserved') {
+        btn = '<button data-action="tab" data-value="mypod" class="mt-2 w-full bg-orange-500 text-white rounded-lg py-1.5 text-[11.5px] font-extrabold">前往我的包廂</button>';
+      } else if (room.status === 'available' && !appState.activeBooking) {
+        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-900 text-white rounded-lg py-1.5 text-[11.5px] font-bold active:scale-95 transition">看空間 / 預約</button>';
       } else {
-        btn = '<div class="mt-2 w-full bg-slate-100 text-slate-400 rounded-lg py-1.5 text-[12px] font-bold text-center">暫不可預約</div>';
+        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg py-1.5 text-[11.5px] font-bold active:scale-95 transition">看空間 / 訂稍後</button>';
       }
+
       return '<div class="rounded-xl bg-white p-3 border-2 transition ' + (highlight ? 'border-orange-500 shadow-lg shadow-orange-200' : 'border-transparent shadow-sm') + '">' +
         '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-white bg-slate-800 rounded px-1.5 py-0.5">' + room.id + '</span>' +
         (room.capacity === 2 ? '<span class="text-[10px] font-bold text-sky-600 bg-sky-50 rounded px-1.5 py-0.5">2 人</span>' : '<span class="text-[10px] font-bold text-slate-400">1 人</span>') + '</div>' +
-        '<p class="mt-1.5 text-[14px] font-extrabold text-slate-900 flex items-center gap-1">' + icon(c.icon, 'w-3.5 h-3.5 text-orange-500') + esc(room.name) + '</p>' +
-        '<p class="text-[11px] text-slate-500 leading-snug mt-0.5">' + c.desc + '</p>' +
-        '<p class="mt-1.5 text-[11px] font-bold flex items-center gap-1 ' + st.cls + '"><span class="w-1.5 h-1.5 rounded-full ' + st.dot + '"></span>' + st.t + '</p>' +
+        '<p class="mt-1.5 text-[13.5px] font-extrabold text-slate-900 flex items-center gap-1">' + icon(c.icon, 'w-3.5 h-3.5 text-orange-500 shrink-0') + esc(room.name) + '</p>' +
+        '<p class="text-[10px] font-semibold text-slate-400">' + esc(c.enLabel) + '</p>' +
+        '<p class="text-[10.5px] text-slate-500 leading-snug mt-0.5">' + esc(c.desc) + '</p>' +
+        '<p class="mt-1.5 text-[10.5px] font-bold flex items-center gap-1 ' + st.cls + '"><span class="w-1.5 h-1.5 rounded-full ' + st.dot + '"></span>' + st.t + '</p>' +
         (highlight ? '<p class="text-[10px] font-extrabold text-orange-600 mt-1">⭐ 符合你的需求</p>' : '') +
         btn + '</div>';
     }
@@ -333,8 +810,24 @@
       const cards = rooms.map(r => viewRoomCard(r, isHl(r) && r.status === 'available')).join('');
       const free = appState.rooms.filter(r => r.status === 'available').length;
 
-      return '<div class="p-4 space-y-4">' +
+      const activeBar = appState.activeBooking
+        ? '<button data-action="tab" data-value="mypod" class="w-full text-left rounded-xl bg-emerald-600 text-white px-3.5 py-2.5 flex items-center justify-between shadow-sm">' +
+            '<span class="text-[12px] font-extrabold truncate">' + (appState.isDoorUnlocked ? '訓練進行中' : '已預約待進場') + '：' + esc(getRoom(appState.activeBooking.roomId).name) + '</span>' +
+            '<span class="text-[11px] font-bold bg-white/15 rounded-lg px-2 py-1 shrink-0">回我的包廂 ›</span>' +
+          '</button>'
+        : '';
+
+      const upcomingBar = appState.upcomingBookings.length > 0
+        ? '<button data-action="tab" data-value="mypod" class="w-full text-left rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 px-3 py-2 flex items-center justify-between">' +
+            '<span class="text-[11.5px] font-bold truncate">📅 稍後已預約 ' + appState.upcomingBookings.length + ' 筆：' + esc(appState.upcomingBookings[0].slot) + ' ' + esc(appState.upcomingBookings[0].roomName) + '</span>' +
+            '<span class="text-[11px] font-extrabold text-indigo-700 shrink-0">查看 ›</span>' +
+          '</button>'
+        : '';
+
+      return '<div class="p-4 space-y-3.5">' +
         viewIntentBlock() +
+        activeBar +
+        upcomingBar +
         '<div><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-extrabold text-slate-900">場館包廂（26 單人＋2 雙人）</h3>' +
         '<span class="text-[11px] font-bold text-emerald-600">' + free + ' 間空閒</span></div>' +
         '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">' + pills + '</div></div>' +
@@ -344,27 +837,127 @@
     }
 
     // =========================================================
-    // 視圖：我的包廂（Tab 2）
+    // 視圖：我的包廂（Tab 2：微任務組數紀錄＋動作圖示＋休息計時＋緊急對講）
     // =========================================================
     function viewExerciseCard(exId, idx, b) {
       const ex = EX[exId];
-      const done = b.done[idx];
-      const alt = !!b.variants[exId];
+      const sets = b.logs[exId] || [];
+      const allDone = sets.length > 0 && sets.every(s => s.done);
+      const alt = Boolean(b.variants[exId]);
+      const diagOpen = Boolean(b.diagramsOpen[exId]);
       const setup = alt ? ex.varSetup : ex.setup;
       const cue = alt ? ex.varCue : ex.cue;
       const title = alt ? ex.name + '（' + ex.varLabel.replace(/^改/, '') + '）' : ex.name;
-      return '<div class="rounded-2xl bg-white p-3.5 border-2 transition ' + (done ? 'border-emerald-300 bg-emerald-50/50' : 'border-transparent shadow-sm') + '">' +
-        '<div class="flex items-start gap-3">' +
-          '<button data-action="task-toggle" data-index="' + idx + '" aria-label="完成" class="shrink-0 w-8 h-8 rounded-full border-2 flex items-center justify-center transition active:scale-90 ' +
-            (done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent') + '">' + icon('check', 'w-5 h-5') + '</button>' +
-          '<div class="min-w-0 flex-1">' +
-            '<p class="text-[11px] font-bold text-slate-400">動作 ' + (idx + 1) + '</p>' +
-            '<p class="text-[15px] font-extrabold ' + (done ? 'text-slate-400 line-through' : 'text-slate-900') + '">' + esc(title) + '</p>' +
-            '<span class="mt-1.5 inline-flex items-center gap-1 bg-orange-500 text-white rounded-md px-2 py-1 text-[11px] font-extrabold">' + icon('settings-2', 'w-3 h-3') + esc(setup) + '</span>' +
-            '<div class="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[12px] text-amber-900 leading-snug">💡 體感口訣：' + esc(cue) + '</div>' +
-            '<button data-action="variant-toggle" data-index="' + idx + '" class="mt-2 inline-flex items-center gap-1 text-[12px] font-bold ' + (alt ? 'text-white bg-slate-800' : 'text-slate-600 bg-slate-100') + ' rounded-full px-3 py-1 active:scale-95 transition">' +
-              icon('shuffle', 'w-3 h-3') + (alt ? '換回原動作' : '想換點變化？' + esc(ex.varLabel)) + '</button>' +
+      const titleEn = alt ? ex.varEn : ex.en;
+
+      // Historical comparison & PR calculation
+      const stats = getExerciseHistoryStats(exId);
+      const checkedSets = sets.filter(s => s.done);
+      const todayMaxW = checkedSets.length > 0 ? Math.max(...checkedSets.map(s => Number(s.weight) || 0)) : 0;
+      const todayVol = ex.trackType === 'weight'
+        ? checkedSets.reduce((sum, s) => sum + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0)
+        : 0;
+      const isPR = ex.trackType === 'weight' && stats.last && checkedSets.length > 0 && (todayMaxW > stats.bestWeight || todayVol > stats.bestVolume);
+
+      let prevStrip = '';
+      if (stats.last) {
+        const refSet = stats.last.sets[0];
+        const prevText = ex.trackType === 'weight'
+          ? '上次最佳：' + fmtNum(stats.last.maxWeight) + 'kg × ' + refSet.reps + '下（共 ' + fmtNum(stats.last.volume) + ' kg）'
+          : ex.trackType === 'timed'
+          ? '上次紀錄：' + refSet.reps + ' 秒 × ' + stats.last.sets.length + ' 組'
+          : '上次紀錄：' + refSet.reps + ' 下 × ' + stats.last.sets.length + ' 組';
+        prevStrip = '<div class="mt-2 flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-[10.5px]">' +
+          '<span class="font-semibold text-slate-600 truncate">' + esc(prevText) + '</span>' +
+          (isPR ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500 text-white font-extrabold">🏆 突破紀錄！</span>' : '') +
+        '</div>';
+      } else {
+        prevStrip = '<div class="mt-2 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[10.5px] font-semibold text-slate-500">首次紀錄・已帶入新手建議參數，可依體感自由微調</div>';
+      }
+
+      // Per-Set Logger Rows
+      const unitLabel = ex.trackType === 'timed' ? '秒數' : '次數';
+      const setRowsHtml = sets.map((s, sIdx) => {
+        const wCol = ex.trackType === 'weight'
+          ? '<div class="flex items-center justify-center gap-0.5">' +
+              '<button data-action="set-adj" data-index="' + idx + '" data-set-index="' + sIdx + '" data-field="weight" data-delta="-' + ex.weightStep + '" class="w-6 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center">−</button>' +
+              '<input type="number" step="0.5" min="0" inputmode="decimal" data-set-field="weight" data-index="' + idx + '" data-set-index="' + sIdx + '" value="' + s.weight + '" class="w-11 h-7 text-center text-xs font-extrabold text-slate-900 bg-white border border-slate-200 rounded-md tabular-nums focus:outline-none focus:border-orange-500" />' +
+              '<button data-action="set-adj" data-index="' + idx + '" data-set-index="' + sIdx + '" data-field="weight" data-delta="' + ex.weightStep + '" class="w-6 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center">+</button>' +
+            '</div>'
+          : '<div class="text-center text-[11px] font-bold text-slate-500 bg-slate-100 rounded-md py-1">' + (ex.trackType === 'timed' ? '伸展' : '徒手') + '</div>';
+
+        const rStep = ex.trackType === 'timed' ? 5 : 1;
+        const rCol =
+          '<div class="flex items-center justify-center gap-0.5">' +
+            '<button data-action="set-adj" data-index="' + idx + '" data-set-index="' + sIdx + '" data-field="reps" data-delta="-' + rStep + '" class="w-6 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center">−</button>' +
+            '<input type="number" step="1" min="1" inputmode="numeric" data-set-field="reps" data-index="' + idx + '" data-set-index="' + sIdx + '" value="' + s.reps + '" class="w-10 h-7 text-center text-xs font-extrabold text-slate-900 bg-white border border-slate-200 rounded-md tabular-nums focus:outline-none focus:border-orange-500" />' +
+            '<button data-action="set-adj" data-index="' + idx + '" data-set-index="' + sIdx + '" data-field="reps" data-delta="' + rStep + '" class="w-6 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center">+</button>' +
+          '</div>';
+
+        return '<div class="grid grid-cols-[24px_1fr_1fr_32px] items-center gap-1.5 py-1 rounded-lg px-1 ' + (s.done ? 'bg-emerald-50/90' : '') + '">' +
+          '<span class="text-[11px] font-extrabold text-slate-500 text-center">' + (sIdx + 1) + '</span>' +
+          wCol +
+          rCol +
+          '<button data-action="set-toggle" data-index="' + idx + '" data-set-index="' + sIdx + '" aria-label="完成此組" class="w-8 h-7 rounded-lg border flex items-center justify-center transition active:scale-90 ' +
+            (s.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white border-slate-300 text-slate-300 hover:border-emerald-400') + '">' +
+            icon('check', 'w-4 h-4') +
+          '</button>' +
+        '</div>';
+      }).join('');
+
+      const setsTableHtml =
+        '<div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1">' +
+          '<div class="grid grid-cols-[24px_1fr_1fr_32px] gap-1.5 px-1 text-[10px] font-bold text-slate-400 text-center">' +
+            '<span>組</span><span>' + (ex.trackType === 'weight' ? '重量 kg' : '型態') + '</span><span>' + unitLabel + '</span><span>✓</span>' +
           '</div>' +
+          setRowsHtml +
+          '<div class="flex items-center justify-between pt-1.5 text-[11px]">' +
+            '<div class="flex items-center gap-1.5">' +
+              '<button data-action="set-add" data-index="' + idx + '" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">+ 新增組</button>' +
+              (sets.length > 1 ? '<button data-action="set-remove" data-index="' + idx + '" class="px-2 py-1 rounded-md bg-slate-50 text-slate-400 hover:text-rose-600 font-bold">減組</button>' : '') +
+            '</div>' +
+            '<span class="font-bold text-slate-500 tabular-nums">完成 ' + checkedSets.length + '/' + sets.length + ' 組' + (todayVol > 0 ? ' · ' + fmtNum(todayVol) + ' kg' : '') + '</span>' +
+          '</div>' +
+        '</div>';
+
+      return '<div class="rounded-2xl bg-white p-3.5 border-2 transition ' + (allDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-transparent shadow-sm') + '">' +
+        '<div class="flex items-start gap-2.5">' +
+          '<button data-action="task-toggle" data-index="' + idx + '" aria-label="全部完成" class="shrink-0 w-8 h-8 rounded-full border-2 flex items-center justify-center transition active:scale-90 ' +
+            (allDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-emerald-400') + '">' + icon('check', 'w-5 h-5') + '</button>' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex items-center justify-between gap-1">' +
+              '<p class="text-[10.5px] font-bold text-slate-400">動作 ' + (idx + 1) + '・' + esc(ex.equipEn) + '</p>' +
+              '<button data-action="diagram-toggle" data-index="' + idx + '" class="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-bold border transition ' +
+                (diagOpen ? 'bg-slate-900 text-white border-slate-900' : 'bg-orange-50 text-orange-700 border-orange-200') + '">' +
+                (diagOpen ? '收合動作圖' : '🖼️ 看動作示範圖') +
+              '</button>' +
+            '</div>' +
+            '<p class="text-[15px] font-extrabold ' + (allDone ? 'text-slate-400 line-through' : 'text-slate-900') + '">' + esc(title) + '</p>' +
+            '<p class="text-[11px] font-semibold text-slate-500">' + esc(titleEn) + '</p>' +
+            (diagOpen ? '<div class="mt-2">' + renderExerciseDiagram(exId, alt) + '</div>' : '') +
+            '<span class="mt-1.5 inline-flex items-center gap-1 bg-orange-500 text-white rounded-md px-2 py-1 text-[10.5px] font-extrabold">' + icon('settings-2', 'w-3 h-3 shrink-0') + esc(setup) + '</span>' +
+            '<div class="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11.5px] text-amber-900 leading-snug">💡 體感口訣：' + esc(cue) + '</div>' +
+            '<button data-action="variant-toggle" data-index="' + idx + '" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold ' + (alt ? 'text-white bg-slate-800' : 'text-slate-600 bg-slate-100') + ' rounded-full px-3 py-1 active:scale-95 transition">' +
+              icon('shuffle', 'w-3 h-3') + (alt ? '換回原動作' : '想換點變化？' + esc(ex.varLabel)) +
+            '</button>' +
+            prevStrip +
+            setsTableHtml +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function viewRestBar() {
+      if (appState.restTimerSeconds <= 0) return '';
+      return '<div class="shrink-0 px-3.5 py-2 bg-slate-900 text-white border-t border-slate-800 flex items-center justify-between gap-2">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>' +
+          '<span class="text-[11.5px] font-bold text-slate-200">⏱ 組間休息</span>' +
+          '<span class="text-[14px] font-extrabold text-orange-400 tabular-nums" data-rest-timer>' + fmtTime(appState.restTimerSeconds) + '</span>' +
+        '</div>' +
+        '<div class="flex items-center gap-1.5">' +
+          '<button data-action="rest-add" class="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[11px] font-bold">+15s</button>' +
+          '<button data-action="rest-skip" class="px-2 py-1 rounded-md bg-orange-500 text-white text-[11px] font-bold">跳過</button>' +
         '</div>' +
       '</div>';
     }
@@ -383,27 +976,66 @@
         '<button data-action="emergency-open" class="shrink-0 text-[11px] font-extrabold text-red-600 border border-red-300 bg-white rounded-md px-2 py-1.5 active:scale-95">🚨 緊急呼叫</button></div>';
     }
 
+    function viewUpcomingSection() {
+      if (appState.upcomingBookings.length === 0) return '';
+      const hasActive = Boolean(appState.activeBooking);
+      const rows = appState.upcomingBookings.map(u =>
+        '<div class="rounded-2xl bg-white p-3.5 border border-indigo-200 shadow-sm space-y-2">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div>' +
+              '<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10.5px] font-extrabold">' + esc(u.slot) + '・' + u.duration + ' 分鐘</span>' +
+              '<p class="text-[14px] font-extrabold text-slate-900 mt-1">' + esc(u.roomName) + '</p>' +
+              '<p class="text-[10.5px] text-slate-500">' + u.plan.map(id => esc(EX[id].name)).join(' · ') + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex gap-2">' +
+            (hasActive
+              ? '<span class="flex-1 py-2 text-center rounded-lg bg-slate-50 text-[11px] font-bold text-slate-400">目前訓練離場後可報到</span>'
+              : '<button data-action="checkin-upcoming" data-id="' + u.id + '" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-[12px] font-extrabold">模擬到時・立即報到</button>') +
+            '<button data-action="cancel-upcoming" data-id="' + u.id + '" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-600 text-[11.5px] font-bold">取消</button>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+      return '<div class="space-y-2"><h3 class="text-[13px] font-extrabold text-slate-800">📅 接下來的預約（' + appState.upcomingBookings.length + ' 筆）</h3>' + rows + '</div>';
+    }
+
     function viewMyPod() {
       const b = appState.activeBooking;
+      const upcomingHtml = viewUpcomingSection();
+
       if (!b) {
+        if (upcomingHtml) {
+          return '<div class="p-4 space-y-4"><div class="rounded-2xl bg-white p-4 text-center shadow-sm">' +
+            '<p class="text-[15px] font-extrabold text-slate-800">目前尚無進行中的包廂</p>' +
+            '<p class="text-[12px] text-slate-500 mt-0.5">下方是您已預約的稍後時段，或可回首頁立即開練</p>' +
+            '<button data-action="tab" data-value="booking" class="mt-3 bg-orange-500 text-white font-extrabold rounded-xl px-5 py-2.5 text-[13px]">去預約包廂</button>' +
+          '</div>' + upcomingHtml + '</div>';
+        }
         return '<div class="p-6 text-center mt-10"><div class="mx-auto w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center text-slate-400">' + icon('door-closed', 'w-8 h-8') + '</div>' +
           '<p class="mt-4 text-[16px] font-extrabold text-slate-800">目前沒有進行中的預約</p>' +
-          '<p class="text-[13px] text-slate-500 mt-1">先到「預約包廂」用情境配對挑一間吧</p>' +
+          '<p class="text-[13px] text-slate-500 mt-1">先到「預約包廂」看看實景與器材配對吧</p>' +
           '<button data-action="tab" data-value="booking" class="mt-5 bg-orange-500 text-white font-extrabold rounded-xl px-6 py-3 text-[14px] active:scale-95 transition">去預約包廂</button></div>';
       }
+
       const room = getRoom(b.roomId);
+      const cat = CATS[room.cat];
+
       if (!appState.isDoorUnlocked) {
-        const preview = b.plan.map((id, i) => '<li class="text-[13px] text-slate-700">' + (i + 1) + '. ' + esc(EX[id].name) + '</li>').join('');
-        return '<div class="p-4 space-y-4"><div class="rounded-2xl bg-white p-4 shadow-sm">' +
-          '<p class="text-[11px] font-bold text-orange-600">已預約</p>' +
+        const preview = b.plan.map((id, i) =>
+          '<li class="text-[12.5px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b> <span class="text-slate-400 text-[11px]">' + esc(EX[id].en) + '</span></li>'
+        ).join('');
+        return '<div class="p-4 space-y-4"><div class="rounded-2xl bg-white p-4 shadow-sm space-y-3">' +
+          renderRoomPhoto(room.cat, 'h-32') +
+          '<div><p class="text-[11px] font-bold text-orange-600">已預約・請至門口開鎖</p>' +
           '<p class="text-[20px] font-extrabold text-slate-900">' + esc(room.name) + '</p>' +
-          '<p class="text-[12px] text-slate-500">' + esc(b.slot) + '・' + b.duration + ' 分鐘</p>' +
-          '<p class="mt-3 text-[11px] font-bold text-slate-500">今日 3 動作</p><ul class="mt-1 space-y-0.5">' + preview + '</ul>' +
-          '<button data-action="unlock" class="mt-4 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + icon('scan-line', 'w-4 h-4 inline mr-1') + '掃碼開鎖進場</button>' +
-          '<button data-action="book-cancel" class="mt-2 w-full bg-slate-100 text-slate-500 font-bold rounded-xl py-2.5 text-[13px]">取消預約</button>' +
-        '</div></div>';
+          '<p class="text-[12px] text-slate-500">' + esc(cat.enLabel) + '・' + esc(b.slot) + '・' + b.duration + ' 分鐘</p></div>' +
+          '<div><p class="text-[11px] font-bold text-slate-500">今日 3 動作預覽</p><ul class="mt-1 space-y-1">' + preview + '</ul></div>' +
+          '<button data-action="unlock" class="w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + icon('scan-line', 'w-4 h-4 inline mr-1') + '掃碼開鎖進場</button>' +
+          '<button data-action="book-cancel" class="w-full bg-slate-100 text-slate-500 font-bold rounded-xl py-2.5 text-[13px]">取消預約</button>' +
+        '</div>' + upcomingHtml + '</div>';
       }
-      const doneN = b.done.filter(Boolean).length;
+
+      const doneExCount = b.plan.filter(id => (b.logs[id] || []).some(s => s.done)).length;
       const total = b.plan.length;
       const cards = b.plan.map((id, i) => viewExerciseCard(id, i, b)).join('');
       const coachMap = {
@@ -411,31 +1043,33 @@
         pending: '<div class="w-full text-center bg-amber-50 border border-amber-200 text-amber-800 rounded-xl py-2.5 text-[13px] font-bold">⏳ 已通知巡場人員，等待接單…</div>',
         accepted: '<div class="w-full text-center bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl py-2.5 text-[13px] font-bold">✅ 巡場人員正前往包廂門口協助</div>'
       };
+
       return '<div class="p-4 space-y-4">' +
         '<div class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0F172A,#1E293B)">' +
-          '<div class="flex items-center justify-between"><div><p class="text-[11px] text-orange-300 font-bold">訓練中</p><p class="text-[18px] font-extrabold">' + esc(room.name) + '</p></div>' +
+          '<div class="flex items-center justify-between"><div><p class="text-[11px] text-orange-300 font-bold">訓練中・' + esc(cat.enLabel) + '</p><p class="text-[18px] font-extrabold">' + esc(room.name) + '</p></div>' +
           '<div class="text-right"><p class="text-[11px] text-slate-300">剩餘時間</p><p class="text-[24px] font-extrabold tabular-nums text-orange-400" data-timer>' + fmtTime(b.remainingSeconds) + '</p></div></div>' +
-          '<div class="mt-3 flex items-center gap-3 text-[11px] text-slate-300"><span>🔐 置物櫃密碼 #4829</span>' +
+          '<div class="mt-3 flex items-center gap-3 text-[11px] text-slate-300"><span>🔐 置物櫃 #4829</span>' +
           '<span class="ml-auto flex items-center gap-1"><button data-action="temp-down" class="w-6 h-6 rounded bg-white/10 font-bold">−</button>' + appState.temp + '°C<button data-action="temp-up" class="w-6 h-6 rounded bg-white/10 font-bold">＋</button></span>' +
           '<button data-action="light-toggle" class="px-2 py-1 rounded bg-white/10 font-bold">' + (appState.lightMode === 'soft' ? '柔光' : '標準光') + '</button></div>' +
         '</div>' +
         '<div><div class="flex items-center justify-between mb-2"><div>' +
           '<h3 class="text-[15px] font-extrabold text-slate-900">今日新手 3 動作微任務</h3>' +
-          '<p class="text-[10px] text-slate-500 flex items-center gap-1">' + icon('monitor-play', 'w-3 h-3') + 'Synced with 後牆螢幕</p></div>' +
-          '<span class="text-[14px] font-extrabold ' + (doneN === total ? 'text-emerald-600' : 'text-orange-600') + '" data-progress>' + doneN + '/' + total + '</span></div>' +
-          '<div class="h-2 rounded-full bg-slate-200 overflow-hidden mb-3"><div class="h-full bg-orange-500 transition-all" style="width:' + Math.round(doneN / total * 100) + '%"></div></div>' +
+          '<p class="text-[10px] text-slate-500 flex items-center gap-1">' + icon('monitor-play', 'w-3 h-3') + 'Synced with 後牆螢幕・可記錄組數重量</p></div>' +
+          '<span class="text-[14px] font-extrabold ' + (doneExCount === total ? 'text-emerald-600' : 'text-orange-600') + '" data-progress>' + doneExCount + '/' + total + '</span></div>' +
+          '<div class="h-2 rounded-full bg-slate-200 overflow-hidden mb-3"><div class="h-full bg-orange-500 transition-all" style="width:' + Math.round(doneExCount / total * 100) + '%"></div></div>' +
           '<div class="space-y-3">' + cards + '</div></div>' +
         coachMap[appState.coachRequest] +
-        '<button data-action="finish" class="w-full bg-slate-900 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + (doneN === total ? '🎉 全部完成，結束訓練' : '結束訓練離場') + '</button>' +
+        upcomingHtml +
+        '<button data-action="finish" class="w-full bg-slate-900 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + (doneExCount === total ? '🎉 全部完成，結束訓練並保存紀錄' : '結束訓練離場並保存紀錄') + '</button>' +
       '</div>';
     }
 
     // =========================================================
-    // 視圖：訓練紀錄（Tab 3）
+    // 視圖：訓練紀錄（Tab 3：週連勝＋肌群圖鑑＋進步對比＋能量牆＋明細紀錄）
     // =========================================================
     function zoneCounts() {
       const m = { upper: 0, glute: 0, thigh: 0, core: 0 };
-      appState.records.forEach(r => r.zones.forEach(z => { if (m[z] !== undefined) m[z]++; }));
+      appState.records.forEach(r => (r.zones || []).forEach(z => { if (m[z] !== undefined) m[z]++; }));
       return m;
     }
 
@@ -474,9 +1108,95 @@
       '</section>';
     }
 
+    function viewProgressCard() {
+      // Collect all weight-tracked exercise IDs present in records (most recent first)
+      const trackedIds = [];
+      appState.records.slice().reverse().forEach(r => {
+        (r.exercises || []).forEach(e => {
+          if (EX[e.id] && EX[e.id].trackType === 'weight' && !trackedIds.includes(e.id)) {
+            trackedIds.push(e.id);
+          }
+        });
+      });
+
+      if (trackedIds.length === 0) return '';
+      const activeId = trackedIds.includes(appState.progressExId) ? appState.progressExId : trackedIds[0];
+      const ex = EX[activeId];
+      const stats = getExerciseHistoryStats(activeId);
+      const sessions = stats.sessions;
+      const first = sessions[0];
+      const latest = sessions[sessions.length - 1];
+      const wDelta = sessions.length > 1 ? Number((latest.maxWeight - first.maxWeight).toFixed(1)) : 0;
+      const vPct = sessions.length > 1 && first.volume > 0 ? Math.round(((latest.volume - first.volume) / first.volume) * 100) : 0;
+
+      const pills = trackedIds.map(id => {
+        const on = id === activeId;
+        return '<button data-action="progress-ex" data-id="' + id + '" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition ' +
+          (on ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">' +
+          esc(EX[id].name) + '</button>';
+      }).join('');
+
+      // Inline SVG Line Chart
+      const chartW = 280, chartH = 74, padX = 24, padY = 18;
+      const minW = Math.min(...sessions.map(s => s.maxWeight));
+      const maxW = Math.max(...sessions.map(s => s.maxWeight));
+      const span = Math.max(5, maxW - minW);
+
+      const pts = sessions.map((s, i) => {
+        const x = sessions.length === 1 ? chartW / 2 : padX + (i / (sessions.length - 1)) * (chartW - padX * 2);
+        const y = sessions.length === 1 ? chartH / 2 : padY + (1 - (s.maxWeight - minW) / span) * (chartH - padY * 2);
+        return { x: Math.round(x), y: Math.round(y), w: s.maxWeight, date: s.shortDate };
+      });
+
+      const polyPoints = pts.map(p => p.x + ',' + p.y).join(' ');
+      const areaPoints = pts.length > 1
+        ? pts[0].x + ',' + (chartH - 6) + ' ' + polyPoints + ' ' + pts[pts.length - 1].x + ',' + (chartH - 6)
+        : '';
+
+      const dotsSvg = pts.map(p =>
+        '<circle cx="' + p.x + '" cy="' + p.y + '" r="4.5" fill="#F97316" stroke="#FFFFFF" stroke-width="2"/>' +
+        '<text x="' + p.x + '" y="' + (p.y - 8) + '" text-anchor="middle" fill="#0F172A" font-size="9.5" font-weight="800">' + fmtNum(p.w) + 'kg</text>' +
+        '<text x="' + p.x + '" y="' + (chartH + 10) + '" text-anchor="middle" fill="#64748B" font-size="8.5" font-weight="600">' + esc(p.date) + '</text>'
+      ).join('');
+
+      return '<section class="rounded-2xl bg-white p-4 shadow-sm space-y-3">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div><h3 class="text-[15px] font-extrabold text-slate-900">📈 個人進步對比</h3>' +
+          '<p class="text-[10.5px] text-slate-500">自動比對歷史重量與總訓練量（kg）</p></div>' +
+          '<span class="text-[10.5px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">' + sessions.length + ' 次紀錄</span>' +
+        '</div>' +
+        '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">' + pills + '</div>' +
+        '<div class="grid grid-cols-3 gap-2">' +
+          '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center">' +
+            '<p class="text-[10px] font-bold text-slate-400">最佳重量</p>' +
+            '<p class="text-[14px] font-extrabold text-slate-900 tabular-nums">' + fmtNum(stats.bestWeight) + ' kg</p>' +
+            '<p class="text-[10px] font-bold ' + (wDelta > 0 ? 'text-emerald-600' : 'text-slate-400') + '">' + (wDelta > 0 ? '▲ +' + fmtNum(wDelta) + 'kg' : '基準紀錄') + '</p>' +
+          '</div>' +
+          '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center">' +
+            '<p class="text-[10px] font-bold text-slate-400">最高容量</p>' +
+            '<p class="text-[14px] font-extrabold text-slate-900 tabular-nums">' + fmtNum(stats.bestVolume) + ' kg</p>' +
+            '<p class="text-[10px] font-bold ' + (vPct > 0 ? 'text-emerald-600' : 'text-slate-400') + '">' + (vPct > 0 ? '▲ +' + vPct + '%' : '穩定累積') + '</p>' +
+          '</div>' +
+          '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center">' +
+            '<p class="text-[10px] font-bold text-slate-400">器材英文</p>' +
+            '<p class="text-[10.5px] font-extrabold text-orange-600 leading-tight mt-0.5">' + esc(ex.en) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rounded-xl bg-orange-50/50 border border-orange-100 p-2">' +
+          '<svg viewBox="0 0 280 90" class="w-full h-24 overflow-visible">' +
+            '<defs><linearGradient id="progFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F97316" stop-opacity="0.26"/><stop offset="100%" stop-color="#F97316" stop-opacity="0.02"/></linearGradient></defs>' +
+            '<line x1="16" y1="68" x2="264" y2="68" stroke="#E2E8F0" stroke-width="1"/>' +
+            (areaPoints ? '<polygon points="' + areaPoints + '" fill="url(#progFill)"/>' : '') +
+            (pts.length > 1 ? '<polyline points="' + polyPoints + '" fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+            dotsSvg +
+          '</svg>' +
+        '</div>' +
+      '</section>';
+    }
+
     function viewZoneCard() {
       const zc = zoneCounts();
-      const chips = ZONES.map(z => '<div class="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-bold ' +
+      const chips = ZONES.map(z => '<div class="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold ' +
         (zc[z.key] > 0 ? 'bg-orange-50 text-orange-700 border border-orange-200' : 'bg-slate-100 text-slate-400') + '"><span>' + (zc[z.key] > 0 ? '✨ ' : '🔒 ') + z.label + '</span><span>' + zc[z.key] + ' 次</span></div>').join('');
       const lit = ZONES.filter(z => zc[z.key] > 0).length;
       return '<section class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-extrabold text-slate-900">肌群點亮小圖鑑</h3>' +
@@ -495,7 +1215,7 @@
       const topMood = MOODS.find(m => m.label === top);
       const chips = entries.map(e => {
         const m = MOODS.find(x => x.label === e[0]);
-        return '<span class="inline-flex items-center gap-1 bg-white border border-orange-200 text-orange-700 rounded-full px-2.5 py-1 text-[12px] font-bold">' + (m ? m.emoji : '') + e[0] + ' ×' + e[1] + '</span>';
+        return '<span class="inline-flex items-center gap-1 bg-white border border-orange-200 text-orange-700 rounded-full px-2.5 py-1 text-[12px] font-bold">' + (m ? m.emoji : '') + esc(e[0]) + ' ×' + e[1] + '</span>';
       }).join('');
       return '<section class="rounded-2xl p-4 border border-orange-200" style="background:linear-gradient(135deg,#FFF7ED,#FFEDD5)">' +
         '<h3 class="text-[15px] font-extrabold text-slate-900">🌈 苦盡甘來能量牆</h3>' +
@@ -507,17 +1227,52 @@
     function viewRecords() {
       const list = appState.records.slice().reverse().map(r => {
         const m = MOODS.find(x => x.label === r.mood);
-        return '<div class="rounded-xl bg-white p-3 shadow-sm flex items-center gap-3">' +
-          '<div class="w-10 h-10 rounded-full bg-slate-900 text-orange-400 flex items-center justify-center shrink-0">' + icon(CATS[r.cat] ? CATS[r.cat].icon : 'dumbbell', 'w-5 h-5') + '</div>' +
-          '<div class="min-w-0 flex-1"><p class="text-[13px] font-extrabold text-slate-900 truncate">' + esc(r.roomName) + '</p>' +
-          '<p class="text-[11px] text-slate-500">' + r.date + ' ' + r.time + '・' + r.duration + ' 分鐘・完成 ' + r.done + ' 動作</p></div>' +
-          '<span class="text-[11px] font-bold text-orange-700 bg-orange-50 rounded-full px-2 py-1 shrink-0">' + (m ? m.emoji + ' ' : '') + (r.mood ? esc(r.mood) : '未記錄心情') + '</span></div>';
+        const expanded = appState.expandedRecordId === r.id;
+        const exRows = expanded && Array.isArray(r.exercises)
+          ? '<div class="mt-2.5 pt-2.5 border-t border-slate-100 space-y-2">' +
+              r.exercises.map(ex => {
+                const setsStr = (ex.sets || []).map((s, si) =>
+                  ex.trackType === 'weight'
+                    ? '組' + (si + 1) + ': ' + fmtNum(s.weight) + 'kg×' + s.reps
+                    : ex.trackType === 'timed'
+                    ? '組' + (si + 1) + ': ' + s.reps + '秒'
+                    : '組' + (si + 1) + ': ' + s.reps + '下'
+                ).join(' · ');
+                return '<div class="rounded-lg bg-slate-50 px-2.5 py-2">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                    '<p class="text-[11.5px] font-extrabold text-slate-800">' + esc(ex.name) + ' <span class="text-slate-400 font-semibold">' + esc(ex.en) + '</span></p>' +
+                    (ex.volume > 0 ? '<span class="text-[10.5px] font-extrabold text-orange-600 shrink-0">' + fmtNum(ex.volume) + ' kg</span>' : '') +
+                  '</div>' +
+                  '<p class="text-[10.5px] text-slate-500 mt-0.5 tabular-nums">' + esc(setsStr) + '</p>' +
+                '</div>';
+              }).join('') +
+            '</div>'
+          : '';
+
+        return '<div class="rounded-xl bg-white p-3 shadow-sm">' +
+          '<button data-action="record-toggle" data-id="' + r.id + '" class="w-full text-left flex items-center gap-3">' +
+            '<div class="w-10 h-10 rounded-full bg-slate-900 text-orange-400 flex items-center justify-center shrink-0">' + icon(CATS[r.cat] ? CATS[r.cat].icon : 'dumbbell', 'w-5 h-5') + '</div>' +
+            '<div class="min-w-0 flex-1">' +
+              '<p class="text-[13px] font-extrabold text-slate-900 truncate">' + esc(r.roomName) + '</p>' +
+              '<p class="text-[11px] text-slate-500">' + r.date + ' ' + r.time + '・' + (r.totalSets || (r.done * 3)) + ' 組' + (r.totalVolume > 0 ? '・' + fmtNum(r.totalVolume) + ' kg' : '') + '</p>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<span class="text-[10.5px] font-bold text-orange-700 bg-orange-50 rounded-full px-2 py-1">' + (m ? m.emoji + ' ' : '') + (r.mood ? esc(r.mood) : '已完訓') + '</span>' +
+              icon(expanded ? 'chevron-up' : 'chevron-down', 'w-4 h-4 text-slate-400') +
+            '</div>' +
+          '</button>' +
+          exRows +
+        '</div>';
       }).join('');
+
       return '<div class="p-4 space-y-4">' +
-        '<div class="flex items-center justify-between"><h2 class="text-[18px] font-extrabold text-slate-900">我的成果</h2><span class="text-[12px] font-bold text-orange-600">⭐ ' + appState.points + ' 點</span></div>' +
-        viewStreakCard() + viewZoneCard() + viewMoodWall() +
-        (appState.nextSessionQueued ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[13px] font-bold text-emerald-700">✅ 已先排好下一次訓練（下週同一時段），規律點數 +20</div>' : '') +
-        '<div><h3 class="text-[15px] font-extrabold text-slate-900 mb-2">歷史紀錄</h3><div class="space-y-2">' + list + '</div></div></div>';
+        '<div class="flex items-center justify-between"><h2 class="text-[18px] font-extrabold text-slate-900">我的成果與紀錄</h2><span class="text-[12px] font-bold text-orange-600">⭐ ' + appState.points + ' 點</span></div>' +
+        viewStreakCard() +
+        viewProgressCard() +
+        viewZoneCard() +
+        viewMoodWall() +
+        (appState.nextSessionQueued ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練，規律點數 +20</div>' : '') +
+        '<div><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-extrabold text-slate-900">歷史訓練明細（' + appState.records.length + ' 筆）</h3><span class="text-[10.5px] text-slate-400">點擊展開組數重量</span></div><div class="space-y-2">' + list + '</div></div></div>';
     }
 
     // =========================================================
@@ -558,35 +1313,63 @@
     }
 
     // =========================================================
-    // 覆蓋層：預約面板 / 緊急確認 / 完訓結算 / Demo 選單 / Toast
+    // 覆蓋層：空間預覽與預約面板 / 緊急確認 / 完訓結算 / Demo 選單
     // =========================================================
-    function overlaySheet() {
+    function overlaySheet(shouldAnimate) {
       const s = appState.sheet;
       if (!s) return '';
       const room = getRoom(s.roomId);
+      const cat = CATS[room.cat];
       const plan = planFor(room);
-      const slots = SLOTS.map(x => '<button data-action="book-slot" data-value="' + x + '" class="px-3 py-2 rounded-lg text-[13px] font-bold ' + (s.slot === x ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-700') + '">' + x + '</button>').join('');
-      const durs = DURATIONS.map(x => '<button data-action="book-dur" data-value="' + x + '" class="px-3 py-2 rounded-lg text-[13px] font-bold ' + (s.duration === x ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-700') + '">' + x + ' 分</button>').join('');
-      const planHtml = plan.map((id, i) => '<li class="text-[13px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b><span class="text-slate-400"> ・ ' + esc(EX[id].setup) + '</span></li>').join('');
+      const canBookNow = room.status === 'available' && !appState.activeBooking;
+
+      const slots = SLOTS.map(x => {
+        const disabled = x === '現在' && !canBookNow;
+        const on = s.slot === x;
+        return '<button data-action="book-slot" data-value="' + x + '" ' + (disabled ? 'disabled' : '') + ' class="flex-1 py-2 rounded-lg text-[12px] font-bold transition ' +
+          (disabled ? 'bg-slate-100 text-slate-300 cursor-not-allowed' : on ? 'bg-orange-500 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200') + '">' + x + '</button>';
+      }).join('');
+
+      const durs = DURATIONS.map(x => '<button data-action="book-dur" data-value="' + x + '" class="flex-1 py-2 rounded-lg text-[12.5px] font-bold ' + (s.duration === x ? 'bg-orange-500 text-white' : 'bg-slate-100 text-slate-700') + '">' + x + ' 分</button>').join('');
+
+      const equipHtml = cat.equipment.map(eq =>
+        '<div class="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-2">' +
+          '<p class="text-[11.5px] font-extrabold text-slate-900">' + esc(eq.zh) + '</p>' +
+          '<p class="text-[10px] font-bold text-orange-600">' + esc(eq.en) + '</p>' +
+          '<p class="text-[10px] text-slate-500 mt-0.5 leading-snug">' + esc(eq.note) + '</p>' +
+        '</div>'
+      ).join('');
+
+      const planHtml = plan.map((id, i) =>
+        '<li class="text-[12px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b> <span class="text-slate-400">(' + esc(EX[id].en) + ')</span></li>'
+      ).join('');
+
       const fee = appState.userRole === 'vip' ? 'VIP 扣 1 次（剩 ' + appState.vipCredits + ' 次）' : '單次 NT$150（LINE Pay）';
+
       return '<div class="absolute inset-0 z-30"><div data-action="book-close" class="absolute inset-0 bg-slate-900/60"></div>' +
-        '<div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-5 animate-sheet max-h-[85%] overflow-y-auto no-scrollbar">' +
+        '<div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-4 pb-5 max-h-[90%] overflow-y-auto no-scrollbar ' + (shouldAnimate ? 'animate-sheet' : '') + '">' +
           '<div class="mx-auto w-10 h-1 rounded-full bg-slate-300 mb-3"></div>' +
-          '<p class="text-[11px] font-bold text-orange-600">預約包廂</p><p class="text-[20px] font-extrabold text-slate-900">' + esc(room.name) + '</p>' +
-          '<p class="mt-3 text-[12px] font-bold text-slate-500">進場時段</p><div class="mt-1 flex gap-2">' + slots + '</div>' +
-          '<p class="mt-3 text-[12px] font-bold text-slate-500">使用時長</p><div class="mt-1 flex gap-2">' + durs + '</div>' +
+          '<div class="flex items-start justify-between gap-2 mb-2.5">' +
+            '<div><p class="text-[11px] font-bold text-orange-600">包廂空間預覽與預約</p><p class="text-[19px] font-extrabold text-slate-900">' + esc(room.name) + '</p></div>' +
+            '<button data-action="book-close" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center">✕</button>' +
+          '</div>' +
+          renderRoomPhoto(room.cat, 'h-40') +
+          '<div class="mt-3"><p class="text-[11.5px] font-extrabold text-slate-800 mb-1.5">包廂內配備（中英對照）</p><div class="grid grid-cols-2 gap-1.5">' + equipHtml + '</div></div>' +
+          '<p class="mt-3 text-[12px] font-bold text-slate-500">進場時段' + (!canBookNow ? '（僅可預約稍後空檔）' : '') + '</p><div class="mt-1 flex gap-1.5">' + slots + '</div>' +
+          '<p class="mt-3 text-[12px] font-bold text-slate-500">使用時長</p><div class="mt-1 flex gap-1.5">' + durs + '</div>' +
           '<p class="mt-3 text-[12px] font-bold text-slate-500">本次 3 動作課表' + (appState.intent && INTENTS[appState.intent].cats.includes(room.cat) ? '（依你的情境帶入）' : '（主題預設）') + '</p>' +
           '<ul class="mt-1 space-y-1">' + planHtml + '</ul>' +
-          '<p class="mt-3 text-[12px] text-slate-500">費用：' + fee + '</p>' +
-          '<button data-action="book-confirm" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">確認預約</button>' +
-          '<button data-action="book-close" class="mt-2 w-full bg-slate-100 text-slate-500 font-bold rounded-xl py-2.5 text-[13px]">取消</button>' +
+          '<p class="mt-3 text-[11.5px] text-slate-500">費用：' + fee + '</p>' +
+          '<button data-action="book-confirm" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[14.5px] active:scale-95 transition">' +
+            (s.slot === '現在' ? '確認立即預約' : '確認預約 ' + esc(s.slot) + ' 時段') +
+          '</button>' +
         '</div></div>';
     }
 
-    function overlayEmergencyConfirm() {
+    function overlayEmergencyConfirm(shouldAnimate) {
       if (appState.emergency !== 'confirm') return '';
       return '<div class="absolute inset-0 z-40 flex items-center justify-center p-6"><div data-action="emergency-dismiss" class="absolute inset-0 bg-slate-900/70"></div>' +
-        '<div class="relative bg-white rounded-3xl p-5 w-full animate-modal text-center">' +
+        '<div class="relative bg-white rounded-3xl p-5 w-full text-center ' + (shouldAnimate ? 'animate-modal' : '') + '">' +
           '<div class="mx-auto w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center">' + icon('siren', 'w-7 h-7') + '</div>' +
           '<p class="mt-3 text-[18px] font-extrabold text-slate-900">確定要緊急呼叫嗎？</p>' +
           '<p class="text-[13px] text-slate-500 mt-1 leading-snug">會立即通知巡場人員，並開啟門邊對講機。僅限身體不適或安全緊急狀況。</p>' +
@@ -595,54 +1378,70 @@
         '</div></div>';
     }
 
-    function overlaySettlement() {
+    function overlaySettlement(shouldAnimate) {
       const s = appState.settlement;
       if (!s) return '';
       const w = appState.weekly;
-      const moods = MOODS.map(m => '<button data-action="mood-pick" data-value="' + m.label + '" class="rounded-xl px-2 py-3 text-[13px] font-bold border-2 transition active:scale-95 ' +
+      const moods = MOODS.map(m => '<button data-action="mood-pick" data-value="' + m.label + '" class="rounded-xl px-2 py-2.5 text-[12.5px] font-bold border-2 transition active:scale-95 ' +
         (s.mood === m.label ? 'bg-orange-500 border-orange-500 text-white' : 'bg-white border-slate-200 text-slate-700') + '">' + m.emoji + ' ' + m.label + '</button>').join('');
+
+      const prBanner = s.prs && s.prs.length > 0
+        ? '<div class="mt-2.5 rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[12px] font-extrabold text-amber-800">🏆 突破個人紀錄（PR）：' + s.prs.map(id => esc(EX[id].name)).join('、') + '</div>'
+        : '';
+
       const next = appState.nextSessionQueued
-        ? '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[13px] font-bold text-emerald-700">✅ 已先排好下一次訓練，+20 規律點數入帳</div>'
-        : '<button data-action="next-queue" class="mt-3 w-full rounded-xl p-3 text-left bg-slate-900 text-white active:scale-95 transition"><p class="text-[14px] font-extrabold">📅 一鍵先排下一次訓練</p><p class="text-[11px] text-orange-300 font-bold mt-0.5">下週同一時段・+20 規律點數</p></button>';
+        ? '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練（下週此時），+20 規律點數入帳</div>'
+        : '<button data-action="next-queue" class="mt-3 w-full rounded-xl p-3 text-left bg-slate-900 text-white active:scale-95 transition"><p class="text-[13.5px] font-extrabold">📅 一鍵先排下一次訓練</p><p class="text-[11px] text-orange-300 font-bold mt-0.5">預約明天同時段或下週同節奏・+20 規律點數</p></button>';
+
       return '<div class="absolute inset-0 z-40"><div class="absolute inset-0 bg-slate-900/70"></div>' +
-        '<div class="absolute inset-x-0 bottom-0 bg-slate-50 rounded-t-3xl p-5 animate-sheet max-h-[92%] overflow-y-auto no-scrollbar">' +
+        '<div class="absolute inset-x-0 bottom-0 bg-slate-50 rounded-t-3xl p-5 max-h-[92%] overflow-y-auto no-scrollbar ' + (shouldAnimate ? 'animate-sheet' : '') + '">' +
           '<div class="text-center"><p class="text-3xl">🎉</p><p class="text-[20px] font-extrabold text-slate-900">完訓結算</p>' +
-          '<p class="text-[12px] text-slate-500">完成 ' + s.summary.done + '/' + s.summary.total + ' 動作・' + s.summary.duration + ' 分鐘・+50 點</p></div>' +
+          '<p class="text-[12px] text-slate-500">完成 ' + s.summary.totalSets + ' 組' + (s.summary.totalVolume > 0 ? '・總量 ' + fmtNum(s.summary.totalVolume) + ' kg' : '') + '・' + s.summary.duration + ' 分鐘・+50 點</p></div>' +
+          prBanner +
           '<div class="mt-3 rounded-xl p-3 text-white" style="background:linear-gradient(135deg,#0F172A,#1E293B)"><p class="text-[14px] font-extrabold"><span class="flame">🔥</span> 已連續 ' + w.streak + ' 週' + (s.goalJustMet ? '（本週達標，火苗 +1！）' : '') + '</p>' +
           '<p class="text-[12px] text-slate-300">本週進度：' + Math.min(w.weekDone, w.goal) + ' / ' + w.goal + ' 次</p></div>' +
           '<p class="mt-4 text-[14px] font-extrabold text-slate-900">此刻的你感覺如何？</p><p class="text-[11px] text-slate-500">選一個，下次想偷懶時我們提醒你</p>' +
           '<div class="mt-2 grid grid-cols-2 gap-2">' + moods + '</div>' +
           (s.mood ? '<p class="mt-2 text-[12px] font-bold text-orange-600">已存入「苦盡甘來能量牆」 ✨</p>' : '') +
           next +
-          '<button data-action="settle-close" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95">完成，查看訓練紀錄</button>' +
+          '<button data-action="settle-close" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95">完成，查看進步與訓練紀錄</button>' +
         '</div></div>';
     }
 
-    function overlayDemo() {
+    function overlayDemo(shouldAnimate) {
       if (!appState.demoMenuOpen) return '';
-      const btn = (v, t, d) => '<button data-action="demo-scene" data-value="' + v + '" class="w-full text-left rounded-xl bg-slate-100 p-3 active:bg-orange-100"><p class="text-[14px] font-extrabold text-slate-900">' + t + '</p><p class="text-[11px] text-slate-500">' + d + '</p></button>';
+      const btn = (v, t, d) => '<button data-action="demo-scene" data-value="' + v + '" class="w-full text-left rounded-xl bg-slate-100 p-3 active:bg-orange-100"><p class="text-[13.5px] font-extrabold text-slate-900">' + t + '</p><p class="text-[11px] text-slate-500">' + d + '</p></button>';
       return '<div class="absolute inset-0 z-50 flex items-center justify-center p-5"><div data-action="demo-close" class="absolute inset-0 bg-slate-900/70"></div>' +
-        '<div class="relative bg-white rounded-3xl p-5 w-full animate-modal space-y-2">' +
+        '<div class="relative bg-white rounded-3xl p-5 w-full space-y-2 ' + (shouldAnimate ? 'animate-modal' : '') + '">' +
           '<p class="text-[16px] font-extrabold text-slate-900">簡報 Demo 情境快轉</p>' +
-          btn('A', 'A. 初始首頁', '重置全部狀態，體驗情境配對') +
-          btn('B', 'B. 訓練中＋微任務＋緊急測試', '已開鎖進場，可打勾、換變化、按緊急呼叫') +
-          btn('C', 'C. 完訓結算＋週連勝與心情回顧', '直接進入結算畫面與成果儀表板') +
-          '<button data-action="demo-close" class="w-full text-[13px] font-bold text-slate-500 py-2">關閉</button></div></div>';
-    }
-
-    function overlayToast() {
-      return appState.toast ? '<div class="absolute top-16 inset-x-4 z-[60] flex justify-center pointer-events-none"><div class="bg-slate-900 text-white text-[13px] font-bold rounded-full px-4 py-2 shadow-xl animate-modal">' + esc(appState.toast) + '</div></div>' : '';
+          btn('A', 'A. 初始首頁', '回到首頁，體驗痛點配對、實景圖與器材中英對照') +
+          btn('B', 'B. 訓練中＋記組數＋動作圖＋緊急測試', '進入 L02 腿推艙，含組數重量紀錄與動作示意圖') +
+          btn('C', 'C. 完訓結算＋突破 PR＋進步對比', '完成 L02 並突破紀錄，查看結算與進度趨勢圖') +
+          '<button data-action="reset-storage" class="w-full rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[12px] font-bold py-2">重置本機紀錄（恢復預設資料）</button>' +
+          '<button data-action="demo-close" class="w-full text-[13px] font-bold text-slate-500 py-1.5">關閉</button></div></div>';
     }
 
     // =========================================================
-    // App Shell
+    // App Shell（僅輸出 #appRoot 內部，不重複外框）
     // =========================================================
     function buildApp() {
+      const currentOverlayKey = appState.demoMenuOpen
+        ? 'demo'
+        : appState.settlement
+        ? 'settlement'
+        : appState.emergency === 'confirm'
+        ? 'emergency'
+        : appState.sheet
+        ? 'sheet-' + appState.sheet.roomId
+        : null;
+      const overlayChanged = currentOverlayKey !== null && currentOverlayKey !== prevOverlayKey;
+      prevOverlayKey = currentOverlayKey;
+
       const tabs = [
         { k: 'booking', t: '預約包廂', i: 'calendar-check' },
-        { k: 'mypod', t: '我的包廂', i: 'door-open' },
+        { k: 'mypod',   t: '我的包廂', i: 'door-open' },
         { k: 'records', t: '訓練紀錄', i: 'trophy' },
-        { k: 'patrol', t: '巡場人員', i: 'shield-alert' }
+        { k: 'patrol',  t: '巡場人員', i: 'shield-alert' }
       ];
       const urgent = appState.emergency === 'active' || appState.emergency === 'responding';
       const patrolBadge = urgent || appState.coachRequest === 'pending' || appState.rooms.some(r => r.status === 'cleaning');
@@ -654,25 +1453,26 @@
 
       let view;
       switch (appState.activeTab) {
-        case 'mypod': view = viewMyPod(); break;
+        case 'mypod':   view = viewMyPod(); break;
         case 'records': view = viewRecords(); break;
-        case 'patrol': view = viewPatrol(); break;
-        default: view = viewBooking();
+        case 'patrol':  view = viewPatrol(); break;
+        default:        view = viewBooking();
       }
-      const strip = appState.activeTab === 'mypod' && appState.activeBooking && appState.isDoorUnlocked ? viewEmergencyStrip() : '';
+      const inUnlockedPod = appState.activeTab === 'mypod' && appState.activeBooking && appState.isDoorUnlocked;
+      const restBar = inUnlockedPod ? viewRestBar() : '';
+      const strip = inUnlockedPod ? viewEmergencyStrip() : '';
       const roleChip = appState.userRole === 'vip' ? 'VIP 剩 ' + appState.vipCredits + ' 次' : '單次制';
 
-      return '<div class="desktop-layout min-h-screen flex items-center justify-center p-6"><div class="phone-chassis"><div class="phone-screen">' +
-        '<div class="ios-statusbar shrink-0 h-9 flex items-center justify-between px-8 pt-2 text-[12px] font-bold text-white bg-slate-900"><span>9:41</span><span class="w-24 h-6 rounded-full bg-black absolute left-1/2 -translate-x-1/2 top-2"></span><span>5G ▮</span></div>' +
-        '<header class="shrink-0 bg-slate-900 px-4 pb-3 pt-3 flex items-center justify-between">' +
-          '<button data-action="demo-open" class="flex items-center gap-2 text-white active:opacity-70"><span class="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">' + icon('dumbbell', 'w-5 h-5') + '</span><span class="text-[17px] font-extrabold tracking-tight">Solo Gym</span></button>' +
+      return '<div class="ios-statusbar shrink-0 h-9 flex items-center justify-between px-8 pt-2 text-[12px] font-bold text-white bg-slate-900"><span>9:41</span><span class="w-24 h-6 rounded-full bg-black absolute left-1/2 -translate-x-1/2 top-2"></span><span>5G ▮</span></div>' +
+        '<header class="shrink-0 bg-slate-900 px-4 pb-3 pt-2.5 flex items-center justify-between">' +
+          '<button data-action="demo-open" title="點擊開啟 Demo 情境快轉" class="flex items-center gap-2 text-white active:opacity-70"><span class="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">' + icon('dumbbell', 'w-5 h-5') + '</span><span class="text-[17px] font-extrabold tracking-tight">Solo Gym</span></button>' +
           '<div class="flex items-center gap-2"><button data-action="role-toggle" class="text-[11px] font-bold text-orange-300 bg-white/10 rounded-full px-2.5 py-1">' + roleChip + '</button>' +
           '<span class="text-[11px] font-bold text-white bg-white/10 rounded-full px-2.5 py-1">⭐ ' + appState.points + '</span></div></header>' +
         '<main id="contentScroll" class="flex-1 overflow-y-auto no-scrollbar bg-slate-100 ' + (animateNext ? 'animate-view' : '') + '">' + view + '</main>' +
+        restBar +
         strip +
-        '<nav class="shrink-0 flex bg-white border-t border-slate-200 pb-1">' + tabHtml + '</nav>' +
-        overlaySheet() + overlayEmergencyConfirm() + overlaySettlement() + overlayDemo() + overlayToast() +
-      '</div></div></div>';
+        '<nav class="app-bottom-nav shrink-0 flex bg-white border-t border-slate-200">' + tabHtml + '</nav>' +
+        overlaySheet(overlayChanged) + overlayEmergencyConfirm(overlayChanged) + overlaySettlement(overlayChanged) + overlayDemo(overlayChanged);
     }
 
     function render() {
@@ -696,23 +1496,58 @@
     // =========================================================
     function confirmBooking() {
       const s = appState.sheet;
+      if (!s) return;
       const room = getRoom(s.roomId);
-      if (!room || room.status !== 'available') { showToast('這間包廂剛被預約走了'); appState.sheet = null; return; }
+      if (!room) return;
+      const plan = planFor(room);
+
+      if (s.slot !== '現在') {
+        if (appState.userRole === 'vip') {
+          if (appState.vipCredits <= 0) { showToast('VIP 次數已用完，請切換單次制', 'warn'); return; }
+          appState.vipCredits--;
+        }
+        appState.upcomingBookings.push({
+          id: 'up-' + Date.now(),
+          roomId: room.id,
+          roomName: room.name,
+          slot: s.slot,
+          duration: s.duration,
+          plan
+        });
+        appState.sheet = null;
+        savePersistentState();
+        if (!appState.activeBooking) setTab('mypod');
+        showToast('已預約 ' + s.slot + ' ' + room.name, 'success');
+        return;
+      }
+
+      if (room.status !== 'available' || appState.activeBooking) {
+        showToast('此包廂目前不可立即進場，請改選稍後時段', 'warn');
+        return;
+      }
       if (appState.userRole === 'vip') {
-        if (appState.vipCredits <= 0) { showToast('VIP 次數已用完，請切換單次制'); return; }
+        if (appState.vipCredits <= 0) { showToast('VIP 次數已用完，請切換單次制', 'warn'); return; }
         appState.vipCredits--;
       }
-      const plan = planFor(room);
+
       room.status = 'reserved';
       appState.activeBooking = {
-        roomId: room.id, slot: s.slot, duration: s.duration, remainingSeconds: s.duration * 60,
-        plan, done: plan.map(() => false), variants: {}
+        roomId: room.id,
+        slot: s.slot,
+        duration: s.duration,
+        remainingSeconds: s.duration * 60,
+        plan,
+        logs: initLogsForPlan(plan),
+        variants: {},
+        diagramsOpen: {}
       };
       appState.isDoorUnlocked = false;
       appState.coachRequest = 'idle';
+      appState.restTimerSeconds = 0;
       appState.sheet = null;
+      savePersistentState();
       setTab('mypod');
-      showToast('預約成功，課表已帶入「我的包廂」');
+      showToast('預約成功，課表已帶入「我的包廂」', 'success');
     }
 
     function cancelBooking() {
@@ -723,6 +1558,8 @@
       if (appState.userRole === 'vip') appState.vipCredits++;
       appState.activeBooking = null;
       appState.isDoorUnlocked = false;
+      appState.restTimerSeconds = 0;
+      savePersistentState();
       setTab('booking');
       showToast('已取消預約');
     }
@@ -731,32 +1568,85 @@
       const b = appState.activeBooking;
       if (!b) return;
       const room = getRoom(b.roomId);
-      const done = b.done.filter(Boolean).length;
+
+      // Build detailed exercise records from logged sets (fallback to recorded/planned sets if none checked)
+      let totalSets = 0;
+      let totalVolume = 0;
+      const prs = [];
+      const exercises = b.plan.map(exId => {
+        const ex = EX[exId];
+        const rawSets = b.logs[exId] || [];
+        const checked = rawSets.filter(s => s.done);
+        const usedSets = (checked.length > 0 ? checked : rawSets).map(s => ({
+          weight: Number(s.weight) || 0,
+          reps: Number(s.reps) || ex.defaultReps,
+          done: true
+        }));
+        const vol = ex.trackType === 'weight'
+          ? usedSets.reduce((sum, s) => sum + s.weight * s.reps, 0)
+          : 0;
+        totalSets += usedSets.length;
+        totalVolume += vol;
+
+        if (ex.trackType === 'weight' && checked.length > 0) {
+          const prevStats = getExerciseHistoryStats(exId);
+          const maxW = Math.max(...usedSets.map(s => s.weight));
+          if (prevStats.last && (maxW > prevStats.bestWeight || vol > prevStats.bestVolume)) {
+            prs.push(exId);
+          }
+        }
+        return { id: exId, name: ex.name, en: ex.en, trackType: ex.trackType, sets: usedSets, volume: vol };
+      });
+
+      const doneExCount = b.plan.filter(id => (b.logs[id] || []).some(s => s.done)).length;
       const zones = Array.from(new Set(b.plan.map(id => EX[id].zone)));
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const rec = {
-        id: 'rec-' + Date.now(), date: now.getFullYear() + '/' + pad(now.getMonth() + 1) + '/' + pad(now.getDate()),
-        time: pad(now.getHours()) + ':' + pad(now.getMinutes()), roomName: room.name, cat: room.cat,
-        zones, duration: b.duration, mood: null, done
+        id: 'rec-' + Date.now(),
+        date: now.getFullYear() + '/' + pad(now.getMonth() + 1) + '/' + pad(now.getDate()),
+        time: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+        roomName: room.name,
+        cat: room.cat,
+        zones,
+        duration: b.duration,
+        mood: null,
+        done: doneExCount || b.plan.length,
+        totalSets,
+        totalVolume,
+        prs,
+        exercises
       };
+
       appState.records.push(rec);
+      const firstWeightEx = exercises.find(e => e.trackType === 'weight');
+      if (firstWeightEx) appState.progressExId = firstWeightEx.id;
+      appState.expandedRecordId = rec.id;
+
       appState.points += 50;
       room.status = 'cleaning';
       const w = appState.weekly;
       w.weekDone++;
       let goalJustMet = false;
       if (!w.goalMet && !w.shieldActive && w.weekDone >= w.goal) { w.goalMet = true; w.streak++; goalJustMet = true; }
-      appState.settlement = { recordId: rec.id, mood: null, summary: { done, total: b.plan.length, duration: b.duration }, goalJustMet };
+      appState.settlement = {
+        recordId: rec.id,
+        mood: null,
+        summary: { done: rec.done, total: b.plan.length, duration: b.duration, totalSets, totalVolume },
+        prs,
+        goalJustMet
+      };
       appState.activeBooking = null;
       appState.isDoorUnlocked = false;
       appState.coachRequest = 'idle';
+      appState.restTimerSeconds = 0;
       if (appState.emergency === 'confirm') appState.emergency = 'idle';
+      savePersistentState();
       setTab('records');
     }
 
     function startScene(scene) {
-      appState = createInitialState();
+      appState = createInitialState(true);
       appState.demoMenuOpen = false;
       if (scene === 'B' || scene === 'C') {
         appState.intent = 'knee';
@@ -764,11 +1654,39 @@
         room.status = 'in-use';
         room.remainingMins = 28;
         const plan = planFor(room);
-        appState.activeBooking = { roomId: 'L02', slot: '現在', duration: 30, remainingSeconds: 28 * 60, plan, done: [true, false, false], variants: {} };
+        const logs = initLogsForPlan(plan, {
+          legpress: [
+            { weight: 45, reps: 12, done: true },
+            { weight: 45, reps: 12, done: true },
+            { weight: 45, reps: 10, done: false }
+          ],
+          hipabd: [
+            { weight: 25, reps: 15, done: false },
+            { weight: 25, reps: 15, done: false },
+            { weight: 25, reps: 15, done: false }
+          ],
+          smith: [
+            { weight: 25, reps: 12, done: false },
+            { weight: 25, reps: 12, done: false },
+            { weight: 25, reps: 12, done: false }
+          ]
+        });
+        appState.activeBooking = {
+          roomId: 'L02',
+          slot: '現在',
+          duration: 30,
+          remainingSeconds: 28 * 60,
+          plan,
+          logs,
+          variants: {},
+          diagramsOpen: { hipabd: true }
+        };
         appState.isDoorUnlocked = true;
         appState.activeTab = 'mypod';
         if (scene === 'C') {
-          appState.activeBooking.done = [true, true, true];
+          plan.forEach(id => {
+            appState.activeBooking.logs[id].forEach(s => { s.done = true; });
+          });
           appState.activeBooking.variants = { legpress: true };
           finishTraining();
         }
@@ -778,28 +1696,60 @@
     }
 
     // =========================================================
-    // 事件委派：所有按鈕皆透過 data-action
+    // 事件委派：按鈕點擊 (click) 與重量/次數輸入 (input/change)
     // =========================================================
     const ACTIONS = {
       'tab': el => setTab(el.dataset.value),
-      'role-toggle': () => { appState.userRole = appState.userRole === 'vip' ? 'regular' : 'vip'; showToast(appState.userRole === 'vip' ? '已切換為 VIP 會員' : '已切換為單次制'); },
+      'role-toggle': () => {
+        appState.userRole = appState.userRole === 'vip' ? 'regular' : 'vip';
+        savePersistentState();
+        showToast(appState.userRole === 'vip' ? '已切換為 VIP 會員' : '已切換為單次制');
+      },
       'demo-open': () => { appState.demoMenuOpen = true; },
       'demo-close': () => { appState.demoMenuOpen = false; },
       'demo-scene': el => startScene(el.dataset.value),
+      'reset-storage': () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        appState = createInitialState(true);
+        showToast('已重置為預設範例資料');
+      },
       'intent': el => { appState.intent = el.dataset.value; appState.activeFilter = 'all'; },
       'intent-clear': () => { appState.intent = null; },
       'filter': el => { appState.activeFilter = el.dataset.value; },
       'book-open': el => {
-        if (appState.activeBooking) { showToast('你已有進行中的預約'); return; }
         const room = getRoom(el.dataset.id);
-        if (!room || room.status !== 'available') { showToast('此包廂目前無法預約'); return; }
-        appState.sheet = { roomId: room.id, slot: SLOTS[0], duration: 30 };
+        if (!room) return;
+        const canNow = room.status === 'available' && !appState.activeBooking;
+        appState.sheet = { roomId: room.id, slot: canNow ? SLOTS[0] : SLOTS[1], duration: 30 };
       },
       'book-close': () => { appState.sheet = null; },
       'book-slot': el => { if (appState.sheet) appState.sheet.slot = el.dataset.value; },
       'book-dur': el => { if (appState.sheet) appState.sheet.duration = Number(el.dataset.value); },
       'book-confirm': () => { if (appState.sheet) confirmBooking(); },
       'book-cancel': () => cancelBooking(),
+      'checkin-upcoming': el => {
+        if (appState.activeBooking) { showToast('請先結束目前的包廂訓練', 'warn'); return; }
+        const idx = appState.upcomingBookings.findIndex(u => u.id === el.dataset.id);
+        if (idx === -1) return;
+        const u = appState.upcomingBookings.splice(idx, 1)[0];
+        const room = getRoom(u.roomId);
+        if (room) room.status = 'reserved';
+        appState.activeBooking = {
+          roomId: u.roomId, slot: u.slot, duration: u.duration, remainingSeconds: u.duration * 60,
+          plan: u.plan, logs: initLogsForPlan(u.plan), variants: {}, diagramsOpen: {}
+        };
+        appState.isDoorUnlocked = false;
+        savePersistentState();
+        showToast('已報到 ' + u.roomName + '，請點擊開鎖進場', 'success');
+      },
+      'cancel-upcoming': el => {
+        const idx = appState.upcomingBookings.findIndex(u => u.id === el.dataset.id);
+        if (idx === -1) return;
+        appState.upcomingBookings.splice(idx, 1);
+        if (appState.userRole === 'vip') appState.vipCredits++;
+        savePersistentState();
+        showToast('已取消該筆預約');
+      },
       'unlock': () => {
         const b = appState.activeBooking;
         if (!b) return;
@@ -807,15 +1757,71 @@
         const room = getRoom(b.roomId);
         room.status = 'in-use';
         room.remainingMins = b.duration;
-        showToast('已開鎖進場，祝你練得開心！');
+        showToast('已開鎖進場，祝你練得開心！', 'success');
+      },
+      'diagram-toggle': el => {
+        const b = appState.activeBooking;
+        const i = Number(el.dataset.index);
+        if (!b || !b.plan[i]) return;
+        const id = b.plan[i];
+        b.diagramsOpen[id] = !b.diagramsOpen[id];
       },
       'task-toggle': el => {
         const b = appState.activeBooking;
         const i = Number(el.dataset.index);
-        if (!b || Number.isNaN(i) || i >= b.done.length) return;
-        b.done[i] = !b.done[i];
-        if (b.done.every(Boolean)) showToast('🎉 3/3 全部完成！');
+        if (!b || !b.plan[i]) return;
+        const sets = b.logs[b.plan[i]] || [];
+        const targetState = !sets.every(s => s.done);
+        sets.forEach(s => { s.done = targetState; });
+        if (targetState) {
+          appState.restTimerSeconds = 60;
+          showToast('✓ 已完成該動作全部組數！開始組間休息 60 秒', 'success');
+        }
       },
+      'set-toggle': el => {
+        const b = appState.activeBooking;
+        const i = Number(el.dataset.index);
+        const si = Number(el.dataset.setIndex);
+        if (!b || !b.plan[i]) return;
+        const sets = b.logs[b.plan[i]];
+        if (!sets || !sets[si]) return;
+        sets[si].done = !sets[si].done;
+        if (sets[si].done) {
+          appState.restTimerSeconds = 60;
+          if (sets.every(s => s.done)) showToast('🎉 該動作全部完成！組間休息 60 秒', 'success');
+          else showToast('✓ 第 ' + (si + 1) + ' 組完成，休息 60 秒');
+        }
+      },
+      'set-adj': el => {
+        const b = appState.activeBooking;
+        const i = Number(el.dataset.index);
+        const si = Number(el.dataset.setIndex);
+        const field = el.dataset.field;
+        const delta = Number(el.dataset.delta);
+        if (!b || !b.plan[i] || Number.isNaN(delta)) return;
+        const sets = b.logs[b.plan[i]];
+        if (!sets || !sets[si]) return;
+        const minVal = field === 'reps' ? 1 : 0;
+        const nextVal = Math.max(minVal, Number((Number(sets[si][field]) + delta).toFixed(1)));
+        sets[si][field] = nextVal;
+      },
+      'set-add': el => {
+        const b = appState.activeBooking;
+        const i = Number(el.dataset.index);
+        if (!b || !b.plan[i]) return;
+        const sets = b.logs[b.plan[i]];
+        const last = sets[sets.length - 1] || { weight: 10, reps: 12 };
+        sets.push({ weight: last.weight, reps: last.reps, done: false });
+      },
+      'set-remove': el => {
+        const b = appState.activeBooking;
+        const i = Number(el.dataset.index);
+        if (!b || !b.plan[i]) return;
+        const sets = b.logs[b.plan[i]];
+        if (sets.length > 1) sets.pop();
+      },
+      'rest-add': () => { if (appState.restTimerSeconds > 0) appState.restTimerSeconds += 15; },
+      'rest-skip': () => { appState.restTimerSeconds = 0; },
       'variant-toggle': el => {
         const b = appState.activeBooking;
         const i = Number(el.dataset.index);
@@ -837,7 +1843,7 @@
           roomName: b ? getRoom(b.roomId).name : '未知包廂',
           time: String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0')
         };
-        showToast('🚨 緊急通報已送出，巡場人員接通中');
+        showToast('🚨 緊急通報已送出，巡場人員接通中', 'warn');
       },
       'emergency-withdraw': () => { appState.emergency = 'idle'; appState.emergencyMeta = null; showToast('已取消通報'); },
       'finish': () => finishTraining(),
@@ -846,9 +1852,14 @@
         if (w.shieldActive || w.shields <= 0) return;
         w.shields--;
         w.shieldActive = true;
+        savePersistentState();
         showToast('🛡️ 保護盾啟動，連勝火苗凍結不中斷');
       },
       'go-stretch': () => { appState.activeFilter = 'stretch'; appState.intent = 'relax'; setTab('booking'); showToast('已為你篩選伸展包廂'); },
+      'progress-ex': el => { appState.progressExId = el.dataset.id; },
+      'record-toggle': el => {
+        appState.expandedRecordId = appState.expandedRecordId === el.dataset.id ? null : el.dataset.id;
+      },
       'mood-pick': el => {
         const s = appState.settlement;
         if (!s) return;
@@ -857,21 +1868,33 @@
         const rec = appState.records.find(r => r.id === s.recordId);
         if (rec) rec.mood = s.mood;
         if (first) appState.points += 10;
+        savePersistentState();
       },
       'next-queue': () => {
         if (appState.nextSessionQueued) return;
         appState.nextSessionQueued = true;
         appState.points += 20;
-        showToast('已先排下一次訓練，+20 規律點數');
+        const nextCat = appState.intent && INTENTS[appState.intent] ? INTENTS[appState.intent].cats[0] : 'upper';
+        const nextRoom = appState.rooms.find(r => r.cat === nextCat) || appState.rooms[0];
+        appState.upcomingBookings.push({
+          id: 'up-' + Date.now(),
+          roomId: nextRoom.id,
+          roomName: nextRoom.name,
+          slot: '明日 20:00',
+          duration: 30,
+          plan: CAT_PLAN[nextRoom.cat].slice()
+        });
+        savePersistentState();
+        showToast('已先排下一次訓練，+20 規律點數', 'success');
       },
       'settle-close': () => { appState.settlement = null; setTab('records'); },
       'patrol-accept': () => { appState.coachRequest = 'accepted'; },
       'patrol-consult-done': () => { appState.coachRequest = 'idle'; showToast('微諮詢已完成'); },
       'patrol-connect': () => { appState.emergency = 'responding'; },
-      'patrol-resolve': () => { appState.emergency = 'idle'; appState.emergencyMeta = null; showToast('緊急狀況已結案'); },
+      'patrol-resolve': () => { appState.emergency = 'idle'; appState.emergencyMeta = null; showToast('緊急狀況已結案', 'success'); },
       'patrol-clean': el => {
         const r = getRoom(el.dataset.id);
-        if (r) { r.status = 'available'; r.remainingMins = 0; showToast(r.name + ' 已恢復開放預約'); }
+        if (r) { r.status = 'available'; r.remainingMins = 0; showToast(r.name + ' 已恢復開放預約', 'success'); }
       }
     };
 
@@ -884,13 +1907,52 @@
       render();
     });
 
-    // 倒數計時：只更新文字節點，避免整頁重繪閃爍
+    // 靜默同步輸入值，避免打字中失焦
+    document.addEventListener('input', e => {
+      const el = e.target.closest('[data-set-field]');
+      if (!el || !appState.activeBooking) return;
+      const i = Number(el.dataset.index);
+      const si = Number(el.dataset.setIndex);
+      const field = el.dataset.setField;
+      const val = Number(el.value);
+      const exId = appState.activeBooking.plan[i];
+      if (!exId || !appState.activeBooking.logs[exId] || !appState.activeBooking.logs[exId][si]) return;
+      if (!Number.isNaN(val) && val >= (field === 'reps' ? 1 : 0)) {
+        appState.activeBooking.logs[exId][si][field] = val;
+      }
+    });
+
+    document.addEventListener('change', e => {
+      const el = e.target.closest('[data-set-field]');
+      if (!el || !appState.activeBooking) return;
+      const i = Number(el.dataset.index);
+      const si = Number(el.dataset.setIndex);
+      const field = el.dataset.setField;
+      const minVal = field === 'reps' ? 1 : 0;
+      const val = Math.max(minVal, Number(el.value) || minVal);
+      const exId = appState.activeBooking.plan[i];
+      if (!exId || !appState.activeBooking.logs[exId] || !appState.activeBooking.logs[exId][si]) return;
+      appState.activeBooking.logs[exId][si][field] = val;
+      render();
+    });
+
+    // 倒數計時與組間休息：只更新數字節點，避免整頁重繪閃爍
     setInterval(() => {
       const b = appState.activeBooking;
       if (b && appState.isDoorUnlocked && b.remainingSeconds > 0) {
         b.remainingSeconds--;
         const t = document.querySelector('[data-timer]');
         if (t) t.textContent = fmtTime(b.remainingSeconds);
+      }
+      if (appState.restTimerSeconds > 0) {
+        appState.restTimerSeconds--;
+        if (appState.restTimerSeconds === 0) {
+          render();
+          showToast('⏱ 休息結束，準備下一組！', 'warn');
+        } else {
+          const rt = document.querySelector('[data-rest-timer]');
+          if (rt) rt.textContent = fmtTime(appState.restTimerSeconds);
+        }
       }
     }, 1000);
 
