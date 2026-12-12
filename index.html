@@ -636,12 +636,8 @@
           ? '<img src="' + esc(src) + '" alt="' + esc(c.label + ' ' + c.enLabel) + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" />' +
             '<div style="display:none" class="w-full h-full flex-col items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-white">' + icon(c.icon, 'w-9 h-9 text-orange-400 mb-1') + '<span class="text-xs font-bold">' + esc(c.enLabel) + '</span></div>'
           : fallbackSvg) +
-        '<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-3 pt-7 flex items-end justify-between gap-2">' +
-          '<div>' +
-            '<p class="text-[10px] font-bold text-orange-300 uppercase tracking-wider">' + esc(c.enLabel) + '</p>' +
-            '<p class="text-[12px] font-extrabold text-white">' + esc(c.roomSize) + '</p>' +
-          '</div>' +
-          '<span class="px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-sm text-[10px] font-bold text-white border border-white/15">半開放隔間・無攝影機</span>' +
+        '<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent p-2.5 pt-6 flex items-end justify-end">' +
+          '<span class="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-sm text-[10px] font-bold text-white border border-white/15">無攝影機</span>' +
         '</div>' +
       '</div>';
     }
@@ -785,7 +781,7 @@
             '<button data-action="intent-toggle" class="flex-1 min-w-0 text-left flex items-center justify-between gap-2 active:opacity-80">' +
               '<div class="min-w-0">' +
                 '<p class="text-[12.5px] font-extrabold truncate">✨ 已配對：' + cur.emoji + ' ' + esc(cur.label) + '</p>' +
-                '<p class="text-[10.5px] text-slate-300">已高亮推薦包廂與專屬課表・點擊調整</p>' +
+                '<p class="text-[10.5px] text-slate-300">點擊調整狀態</p>' +
               '</div>' +
               icon('chevron-down', 'w-4 h-4 text-orange-400 shrink-0') +
             '</button>' +
@@ -817,17 +813,17 @@
         const names = it.cats.map(c => CATS[c].label + '包廂').join('／');
         const planChips = it.plan.map((id, i) =>
           '<span class="inline-flex items-center gap-1 bg-white/15 text-white rounded-full px-2.5 py-1 text-[10.5px] font-semibold">' +
-            (i + 1) + '. ' + esc(EX[id].name) + ' <span class="text-orange-200">' + esc(EX[id].en) + '</span>' +
+            (i + 1) + '. ' + esc(EX[id].name) +
           '</span>'
         ).join('');
         result =
           '<div class="mt-3 rounded-xl bg-white p-3 animate-modal">' +
             '<p class="text-[12.5px] font-bold text-slate-800 leading-snug">' + icon('sparkles', 'w-4 h-4 inline text-orange-500 mr-1') +
-              (rec ? '推薦『' + esc(rec.name) + '』：' : '推薦' + names + '（可點進預約稍後時段）：') + esc(it.reason) + '</p>' +
-            '<p class="mt-2 text-[11px] font-bold text-slate-500">已帶入預約流程的專屬 3 動作課表（中英對照）</p>' +
+              (rec ? '推薦『' + esc(rec.name) + '』：' : '推薦' + names + '（可訂稍後時段）：') + esc(it.reason) + '</p>' +
+            '<p class="mt-2 text-[11px] font-bold text-slate-500">推薦動作</p>' +
             '<div class="mt-1 flex flex-wrap gap-1 bg-slate-800 rounded-lg p-2">' + planChips + '</div>' +
             '<div class="mt-2 flex gap-2">' +
-              (rec ? '<button data-action="book-open" data-id="' + rec.id + '" class="flex-1 bg-orange-500 text-white rounded-lg py-2 text-[12.5px] font-extrabold active:scale-95 transition">看空間 / 預約 ' + esc(rec.name) + '</button>' : '') +
+              (rec ? '<button data-action="book-open" data-id="' + rec.id + '" class="flex-1 bg-orange-500 text-white rounded-lg py-2 text-[12.5px] font-extrabold active:scale-95 transition">預約 ' + esc(rec.name) + '</button>' : '') +
               '<button data-action="intent-clear" class="px-3 py-2 text-[12px] font-bold text-slate-500 rounded-lg bg-slate-100">清除</button>' +
             '</div>' +
           '</div>';
@@ -848,9 +844,9 @@
     function viewRoomCard(room, highlight) {
       const c = CATS[room.cat];
       const statusMap = {
-        'available': { t: '空閒可預約', cls: 'text-emerald-600', dot: 'bg-emerald-500' },
+        'available': { t: '空閒', cls: 'text-emerald-600', dot: 'bg-emerald-500' },
         'in-use':    { t: '使用中・剩 ' + room.remainingMins + ' 分', cls: 'text-rose-500', dot: 'bg-rose-500' },
-        'reserved':  { t: '你已預約', cls: 'text-orange-600', dot: 'bg-orange-500' },
+        'reserved':  { t: '已預約', cls: 'text-orange-600', dot: 'bg-orange-500' },
         'cleaning':  { t: '清消中', cls: 'text-amber-600', dot: 'bg-amber-500' }
       };
       const st = statusMap[room.status];
@@ -858,19 +854,19 @@
       if (room.status === 'reserved') {
         btn = '<button data-action="tab" data-value="mypod" class="mt-2 w-full bg-orange-500 text-white rounded-lg py-1.5 text-[11.5px] font-extrabold">前往我的包廂</button>';
       } else if (room.status === 'available' && !appState.activeBooking) {
-        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-900 text-white rounded-lg py-1.5 text-[11.5px] font-bold active:scale-95 transition">看空間 / 預約</button>';
+        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-900 text-white rounded-lg py-1.5 text-[11.5px] font-bold active:scale-95 transition">預約</button>';
       } else {
-        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg py-1.5 text-[11.5px] font-bold active:scale-95 transition">看空間 / 訂稍後</button>';
+        btn = '<button data-action="book-open" data-id="' + room.id + '" class="mt-2 w-full bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg py-1.5 text-[11.5px] font-bold active:scale-95 transition">預約稍後</button>';
       }
 
       return '<div class="rounded-xl bg-white p-3 border-2 transition ' + (highlight ? 'border-orange-500 shadow-lg shadow-orange-200' : 'border-transparent shadow-sm') + '">' +
-        '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-white bg-slate-800 rounded px-1.5 py-0.5">' + room.id + '</span>' +
-        (room.capacity === 2 ? '<span class="text-[10px] font-bold text-sky-700 bg-sky-50 rounded px-1.5 py-0.5">2 人 / 私教</span>' : '<span class="text-[10px] font-bold text-slate-400">1 人</span>') + '</div>' +
-        '<p class="mt-1.5 text-[13.5px] font-extrabold text-slate-900 flex items-center gap-1">' + icon(c.icon, 'w-3.5 h-3.5 text-orange-500 shrink-0') + esc(room.name) + '</p>' +
-        '<p class="text-[10px] font-semibold text-slate-400">' + esc(c.enLabel) + '</p>' +
-        '<p class="text-[10.5px] text-slate-500 leading-snug mt-0.5">' + esc(c.desc) + '</p>' +
+        '<div class="flex items-center justify-between gap-1">' +
+          '<p class="text-[13.5px] font-extrabold text-slate-900 flex items-center gap-1 min-w-0 truncate">' + icon(c.icon, 'w-3.5 h-3.5 text-orange-500 shrink-0') + esc(room.name) + '</p>' +
+          (room.capacity === 2 ? '<span class="shrink-0 text-[9.5px] font-bold text-sky-700 bg-sky-50 rounded px-1.5 py-0.5">2人/私教</span>' : '') +
+        '</div>' +
+        '<p class="text-[10.5px] text-slate-500 leading-snug mt-1">' + esc(c.desc) + '</p>' +
         '<p class="mt-1.5 text-[10.5px] font-bold flex items-center gap-1 ' + st.cls + '"><span class="w-1.5 h-1.5 rounded-full ' + st.dot + '"></span>' + st.t + '</p>' +
-        (highlight ? '<p class="text-[10px] font-extrabold text-orange-600 mt-1">⭐ 符合你的需求</p>' : '') +
+        (highlight ? '<p class="text-[10px] font-extrabold text-orange-600 mt-1">⭐ 推薦</p>' : '') +
         btn + '</div>';
     }
 
@@ -879,7 +875,10 @@
       const filters = ['all'].concat(CAT_KEYS);
       const pills = filters.map(f => {
         const on = appState.activeFilter === f;
-        const label = f === 'all' ? '全部 26' : CATS[f].label + ' ' + CATS[f].count;
+        const avail = f === 'all'
+          ? appState.rooms.filter(r => r.status === 'available').length
+          : appState.rooms.filter(r => r.cat === f && r.status === 'available').length;
+        const label = f === 'all' ? '全部' : CATS[f].label + ' (' + avail + '空)';
         return '<button data-action="filter" data-value="' + f + '" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-bold transition ' +
           (on ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200') + '">' + label + '</button>';
       }).join('');
@@ -893,14 +892,14 @@
       const openGymCard =
         '<div class="rounded-2xl bg-white px-3.5 py-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2.5">' +
           '<div class="min-w-0">' +
-            '<p class="text-[13px] font-extrabold text-slate-900 truncate">🏋️ 開放自由訓練區（月費 NT$899）</p>' +
-            '<p class="text-[10.5px] text-slate-500 mt-0.5">館內目前 18 人・打卡 +30 點，集滿 ' + REDEEM_COST + ' 點換免費包廂</p>' +
+            '<p class="text-[13px] font-extrabold text-slate-900 truncate">🏋️ 開放自由訓練區</p>' +
+            '<p class="text-[10.5px] text-slate-500 mt-0.5">館內 18 人</p>' +
           '</div>' +
           '<button data-action="open-gym-checkin" ' + (appState.openGymCheckedToday ? 'disabled' : '') + ' class="shrink-0 rounded-xl px-3 py-2 text-[11.5px] font-extrabold transition ' +
             (appState.openGymCheckedToday
               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
               : 'bg-slate-900 text-white active:scale-95') + '">' +
-            (appState.openGymCheckedToday ? '今日已打卡 ✓' : '掃碼打卡 +30點') +
+            (appState.openGymCheckedToday ? '今日已打卡 ✓' : '打卡 +30點') +
           '</button>' +
         '</div>';
 
@@ -923,7 +922,7 @@
         openGymCard +
         activeBar +
         upcomingBar +
-        '<div><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-extrabold text-slate-900">獨立包廂（22 單人＋4 雙人／私教）</h3>' +
+        '<div><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-extrabold text-slate-900">包廂</h3>' +
         '<span class="text-[11px] font-bold text-emerald-600">' + free + ' 間空閒</span></div>' +
         '<div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">' + pills + '</div></div>' +
         '<div class="grid grid-cols-2 gap-3">' + cards + '</div>' +
@@ -966,8 +965,6 @@
           '<span class="font-semibold text-slate-600 truncate">' + esc(prevText) + '</span>' +
           (isPR ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500 text-white font-extrabold">🏆 突破紀錄！</span>' : '') +
         '</div>';
-      } else {
-        prevStrip = '<div class="mt-2 rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1 text-[10.5px] font-semibold text-slate-500">首次紀錄・已帶入新手建議參數，可依體感自由微調</div>';
       }
 
       // Per-Set Logger Rows
@@ -1021,14 +1018,13 @@
             (allDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-emerald-400') + '">' + icon('check', 'w-5 h-5') + '</button>' +
           '<div class="min-w-0 flex-1">' +
             '<div class="flex items-center justify-between gap-1">' +
-              '<p class="text-[10.5px] font-bold text-slate-400">動作 ' + (idx + 1) + '・' + esc(ex.equipEn) + '</p>' +
+              '<p class="text-[10.5px] font-bold text-slate-400">動作 ' + (idx + 1) + '</p>' +
               '<button data-action="diagram-toggle" data-index="' + idx + '" class="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-bold border transition ' +
                 (diagOpen ? 'bg-slate-900 text-white border-slate-900' : 'bg-orange-50 text-orange-700 border-orange-200') + '">' +
-                (diagOpen ? '收合動作圖' : '🖼️ 看動作示範圖') +
+                (diagOpen ? '收合' : '動作圖') +
               '</button>' +
             '</div>' +
             '<p class="text-[15px] font-extrabold ' + (allDone ? 'text-slate-400 line-through' : 'text-slate-900') + '">' + esc(title) + '</p>' +
-            '<p class="text-[11px] font-semibold text-slate-500">' + esc(titleEn) + '</p>' +
             (diagOpen ? '<div class="mt-2">' + renderExerciseDiagram(exId, alt) + '</div>' : '') +
             '<span class="mt-1.5 inline-flex items-center gap-1 bg-orange-500 text-white rounded-md px-2 py-1 text-[10.5px] font-extrabold">' + icon('settings-2', 'w-3 h-3 shrink-0') + esc(setup) + '</span>' +
             '<div class="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11.5px] text-amber-900 leading-snug">💡 體感口訣：' + esc(cue) + '</div>' +
@@ -1085,8 +1081,8 @@
           '</div>' +
           '<div class="flex gap-2">' +
             (hasActive
-              ? '<span class="flex-1 py-2 text-center rounded-lg bg-slate-50 text-[11px] font-bold text-slate-400">目前訓練離場後可報到</span>'
-              : '<button data-action="checkin-upcoming" data-id="' + u.id + '" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-[12px] font-extrabold">模擬到時・立即報到</button>') +
+              ? '<span class="flex-1 py-2 text-center rounded-lg bg-slate-50 text-[11px] font-bold text-slate-400">結束目前訓練後可報到</span>'
+              : '<button data-action="checkin-upcoming" data-id="' + u.id + '" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-[12px] font-extrabold">立即報到</button>') +
             '<button data-action="cancel-upcoming" data-id="' + u.id + '" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-600 text-[11.5px] font-bold">取消</button>' +
           '</div>' +
         '</div>'
@@ -1108,23 +1104,22 @@
         }
         return '<div class="p-6 text-center mt-10"><div class="mx-auto w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center text-slate-400">' + icon('door-closed', 'w-8 h-8') + '</div>' +
           '<p class="mt-4 text-[16px] font-extrabold text-slate-800">目前沒有進行中的預約</p>' +
-          '<p class="text-[13px] text-slate-500 mt-1">先到「預約包廂」看看實景與器材配對吧</p>' +
+          '<p class="text-[13px] text-slate-500 mt-1">先到「預約包廂」挑選空位吧</p>' +
           '<button data-action="tab" data-value="booking" class="mt-5 bg-orange-500 text-white font-extrabold rounded-xl px-6 py-3 text-[14px] active:scale-95 transition">去預約包廂</button></div>';
       }
 
       const room = getRoom(b.roomId);
-      const cat = CATS[room.cat];
 
       if (!appState.isDoorUnlocked) {
         const preview = b.plan.map((id, i) =>
-          '<li class="text-[12.5px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b> <span class="text-slate-400 text-[11px]">' + esc(EX[id].en) + '</span></li>'
+          '<li class="text-[12.5px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b></li>'
         ).join('');
         return '<div class="p-4 space-y-4"><div class="rounded-2xl bg-white p-4 shadow-sm space-y-3">' +
           renderRoomPhoto(room.cat, 'h-32') +
           '<div><p class="text-[11px] font-bold text-orange-600">已預約・請至門口開鎖</p>' +
           '<p class="text-[20px] font-extrabold text-slate-900">' + esc(room.name) + '</p>' +
-          '<p class="text-[12px] text-slate-500">' + esc(cat.enLabel) + '・' + esc(b.slot) + '・' + b.duration + ' 分鐘</p></div>' +
-          '<div><p class="text-[11px] font-bold text-slate-500">今日 3 動作預覽</p><ul class="mt-1 space-y-1">' + preview + '</ul></div>' +
+          '<p class="text-[12px] text-slate-500">' + esc(b.slot) + '・' + b.duration + ' 分鐘</p></div>' +
+          '<div><p class="text-[11px] font-bold text-slate-500">推薦動作</p><ul class="mt-1 space-y-1">' + preview + '</ul></div>' +
           '<button data-action="unlock" class="w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + icon('scan-line', 'w-4 h-4 inline mr-1') + '掃碼開鎖進場</button>' +
           '<button data-action="book-cancel" class="w-full bg-slate-100 text-slate-500 font-bold rounded-xl py-2.5 text-[13px]">取消預約</button>' +
         '</div>' + upcomingHtml + '</div>';
@@ -1141,21 +1136,20 @@
 
       return '<div class="p-4 space-y-4">' +
         '<div class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0F172A,#1E293B)">' +
-          '<div class="flex items-center justify-between"><div><p class="text-[11px] text-orange-300 font-bold">訓練中・' + esc(cat.enLabel) + '</p><p class="text-[18px] font-extrabold">' + esc(room.name) + '</p></div>' +
+          '<div class="flex items-center justify-between"><div><p class="text-[11px] text-orange-300 font-bold">訓練中</p><p class="text-[18px] font-extrabold">' + esc(room.name) + '</p></div>' +
           '<div class="text-right"><p class="text-[11px] text-slate-300">剩餘時間</p><p class="text-[24px] font-extrabold tabular-nums text-orange-400" data-timer>' + fmtTime(b.remainingSeconds) + '</p></div></div>' +
           '<div class="mt-3 flex items-center gap-3 text-[11px] text-slate-300"><span>🔐 置物櫃 #4829</span>' +
           '<span class="ml-auto flex items-center gap-1"><button data-action="temp-down" class="w-6 h-6 rounded bg-white/10 font-bold">−</button>' + appState.temp + '°C<button data-action="temp-up" class="w-6 h-6 rounded bg-white/10 font-bold">＋</button></span>' +
           '<button data-action="light-toggle" class="px-2 py-1 rounded bg-white/10 font-bold">' + (appState.lightMode === 'soft' ? '柔光' : '標準光') + '</button></div>' +
         '</div>' +
-        '<div><div class="flex items-center justify-between mb-2"><div>' +
-          '<h3 class="text-[15px] font-extrabold text-slate-900">今日新手 3 動作微任務</h3>' +
-          '<p class="text-[10px] text-slate-500 flex items-center gap-1">' + icon('monitor-play', 'w-3 h-3') + 'Synced with 後牆螢幕・可記錄組數重量</p></div>' +
+        '<div><div class="flex items-center justify-between mb-2">' +
+          '<h3 class="text-[15px] font-extrabold text-slate-900">今日訓練</h3>' +
           '<span class="text-[14px] font-extrabold ' + (doneExCount === total ? 'text-emerald-600' : 'text-orange-600') + '" data-progress>' + doneExCount + '/' + total + '</span></div>' +
           '<div class="h-2 rounded-full bg-slate-200 overflow-hidden mb-3"><div class="h-full bg-orange-500 transition-all" style="width:' + Math.round(doneExCount / total * 100) + '%"></div></div>' +
           '<div class="space-y-3">' + cards + '</div></div>' +
         coachMap[appState.coachRequest] +
         upcomingHtml +
-        '<button data-action="finish" class="w-full bg-slate-900 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + (doneExCount === total ? '🎉 全部完成，結束訓練並保存紀錄' : '結束訓練離場並保存紀錄') + '</button>' +
+        '<button data-action="finish" class="w-full bg-slate-900 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95 transition">' + (doneExCount === total ? '🎉 全部完成，結束訓練' : '結束訓練') + '</button>' +
       '</div>';
     }
 
@@ -1190,11 +1184,11 @@
         (i < w.weekDone ? 'bg-orange-500 text-white' : 'bg-white/15 text-slate-300') + '">' + (i < w.weekDone ? '✓' : i + 1) + '</span>').join('');
       let shield;
       if (w.shieldActive) {
-        shield = '<div class="mt-3 rounded-xl bg-sky-400/20 border border-sky-300/40 p-2.5 text-[12px] text-sky-100 leading-snug">🧊 本週保護盾已啟動，連勝火苗凍結不中斷。想回到節奏？<button data-action="go-stretch" class="underline font-bold">預約 30 分鐘伸展包廂純滾筒放鬆也算達標！</button></div>';
+        shield = '<div class="mt-3 rounded-xl bg-sky-400/20 border border-sky-300/40 p-2.5 text-[12px] text-sky-100 leading-snug">🧊 本週已凍結連勝，想動一下可約 <button data-action="go-stretch" class="underline font-bold">伸展 30 分鐘</button></div>';
       } else {
         shield = '<button data-action="shield" ' + (w.shields <= 0 ? 'disabled' : '') + ' class="mt-3 w-full rounded-xl py-2.5 text-[13px] font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95 ' +
           (w.shields > 0 ? 'bg-sky-500 text-white' : 'bg-white/10 text-slate-400') + '">' + icon('shield', 'w-4 h-4') + '🛡️ 本週忙碌保護盾（剩 ' + w.shields + ' 張）</button>' +
-          '<p class="mt-1.5 text-[11px] text-slate-300 leading-snug">期中考／加班太忙？啟動後火苗凍結不中斷。或預約 30 分鐘<button data-action="go-stretch" class="underline text-orange-300 font-bold">伸展包廂</button>純滾筒放鬆也算達標！</p>';
+          '<p class="mt-1.5 text-[11px] text-slate-300 leading-snug">忙碌時可凍結連勝，或預約 <button data-action="go-stretch" class="underline text-orange-300 font-bold">伸展 30 分鐘</button></p>';
       }
       return '<section class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0F172A 0%,#1E293B 100%);box-shadow:0 10px 24px rgba(15,23,42,.25)">' +
         '<div class="flex items-center gap-3"><span class="text-4xl flame">🔥</span><div class="min-w-0">' +
@@ -1210,27 +1204,23 @@
       const remain = Math.max(0, REDEEM_COST - appState.points);
       const badgeHtml = appState.freePasses > 0
         ? '<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">免費券 ' + appState.freePasses + ' 張</span>'
-        : '<span class="text-[11px] font-extrabold text-orange-700 bg-orange-50 border border-orange-200 rounded-full px-2.5 py-1">' + REDEEM_COST + ' 點＝免費單人包廂</span>';
+        : '<span class="text-[11px] font-extrabold text-orange-700 bg-orange-50 border border-orange-200 rounded-full px-2.5 py-1">' + REDEEM_COST + ' 點可換</span>';
 
       const passBanner = appState.freePasses > 0
-        ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 flex items-center justify-between gap-2">' +
-            '<p class="text-[11.5px] font-bold text-emerald-800 leading-snug">🎟️ 目前持有 ' + appState.freePasses + ' 張免費單人包廂券，預約時直接 NT$0 折抵</p>' +
-            '<button data-action="tab" data-value="booking" class="shrink-0 bg-emerald-600 text-white rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold active:scale-95">去預約使用</button>' +
+        ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">' +
+            '<p class="text-[12px] font-bold text-emerald-800">🎟️ 持有 ' + appState.freePasses + ' 張免費券</p>' +
+            '<button data-action="tab" data-value="booking" class="shrink-0 bg-emerald-600 text-white rounded-lg px-2.5 py-1 text-[11px] font-extrabold active:scale-95">去預約</button>' +
           '</div>'
         : '';
 
       return '<section class="rounded-2xl bg-white p-4 shadow-sm space-y-3">' +
         '<div class="flex items-center justify-between gap-2">' +
-          '<div><h3 class="text-[15px] font-extrabold text-slate-900">🎟️ 規律點數省錢兌換</h3>' +
-          '<p class="text-[11px] text-slate-500">到開放區打卡或進包廂集點，滿 ' + REDEEM_COST + ' 點免費換 1 次單人包廂！</p></div>' +
+          '<h3 class="text-[15px] font-extrabold text-slate-900">🎟️ 點數兌換</h3>' +
           badgeHtml +
         '</div>' +
         '<div>' +
           '<div class="flex items-baseline justify-between text-[12px] mb-1">' +
-            '<span class="font-extrabold text-slate-900">目前累積 ⭐ ' + appState.points + ' 點</span>' +
-            '<span class="font-bold ' + (canRedeem ? 'text-emerald-600' : 'text-slate-500') + '">' +
-              (canRedeem ? '已達兌換門檻，立刻換免費單人包廂（省 $80–$160）！' : '再累積 ' + remain + ' 點即可免費使用一次單人包廂') +
-            '</span>' +
+            '<span class="font-extrabold text-slate-900">⭐ ' + appState.points + ' / ' + REDEEM_COST + ' 點</span>' +
           '</div>' +
           '<div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">' +
             '<div class="h-full rounded-full transition-all ' + (canRedeem ? 'bg-emerald-500' : 'bg-orange-500') + '" style="width:' + pct + '%"></div>' +
@@ -1243,7 +1233,7 @@
         '</div>' +
         '<button data-action="redeem-pass" ' + (canRedeem ? '' : 'disabled') + ' class="w-full rounded-xl py-2.5 text-[13px] font-extrabold transition ' +
           (canRedeem ? 'bg-orange-500 text-white active:scale-95 shadow-sm' : 'bg-slate-100 text-slate-400 cursor-not-allowed') + '">' +
-          (canRedeem ? '用 ' + REDEEM_COST + ' 點兌換 1 張免費單人包廂券' : '點數累積中（還差 ' + remain + ' 點）') +
+          (canRedeem ? '兌換免費包廂券（-' + REDEEM_COST + ' 點）' : '還差 ' + remain + ' 點') +
         '</button>' +
         passBanner +
       '</section>';
@@ -1302,12 +1292,11 @@
 
       return '<section class="rounded-2xl bg-white p-4 shadow-sm space-y-3">' +
         '<div class="flex items-center justify-between gap-2">' +
-          '<div><h3 class="text-[15px] font-extrabold text-slate-900">📈 個人進步對比</h3>' +
-          '<p class="text-[10.5px] text-slate-500">自動比對歷史重量與總訓練量（kg）</p></div>' +
+          '<h3 class="text-[15px] font-extrabold text-slate-900">📈 個人進步對比</h3>' +
           '<span class="text-[10.5px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">' + sessions.length + ' 次紀錄</span>' +
         '</div>' +
         '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">' + pills + '</div>' +
-        '<div class="grid grid-cols-3 gap-2">' +
+        '<div class="grid grid-cols-2 gap-2">' +
           '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center">' +
             '<p class="text-[10px] font-bold text-slate-400">最佳重量</p>' +
             '<p class="text-[14px] font-extrabold text-slate-900 tabular-nums">' + fmtNum(stats.bestWeight) + ' kg</p>' +
@@ -1317,10 +1306,6 @@
             '<p class="text-[10px] font-bold text-slate-400">最高容量</p>' +
             '<p class="text-[14px] font-extrabold text-slate-900 tabular-nums">' + fmtNum(stats.bestVolume) + ' kg</p>' +
             '<p class="text-[10px] font-bold ' + (vPct > 0 ? 'text-emerald-600' : 'text-slate-400') + '">' + (vPct > 0 ? '▲ +' + vPct + '%' : '穩定累積') + '</p>' +
-          '</div>' +
-          '<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center">' +
-            '<p class="text-[10px] font-bold text-slate-400">器材英文</p>' +
-            '<p class="text-[10.5px] font-extrabold text-orange-600 leading-tight mt-0.5">' + esc(ex.en) + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="rounded-xl bg-orange-50/50 border border-orange-100 p-2">' +
@@ -1398,7 +1383,7 @@
         viewProgressCard() +
         viewZoneCard() +
         (appState.nextSessionQueued ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練，規律點數 +20</div>' : '') +
-        '<div><div class="flex items-center justify-between mb-2"><h3 class="text-[15px] font-extrabold text-slate-900">歷史訓練明細（' + appState.records.length + ' 筆）</h3><span class="text-[10.5px] text-slate-400">點擊展開組數重量</span></div><div class="space-y-2">' + list + '</div></div></div>';
+        '<div><h3 class="text-[15px] font-extrabold text-slate-900 mb-2">歷史紀錄</h3><div class="space-y-2">' + list + '</div></div></div>';
     }
 
     // =========================================================
@@ -1462,18 +1447,15 @@
         '<div class="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-2">' +
           '<p class="text-[11.5px] font-extrabold text-slate-900">' + esc(eq.zh) + '</p>' +
           '<p class="text-[10px] font-bold text-orange-600">' + esc(eq.en) + '</p>' +
-          '<p class="text-[10px] text-slate-500 mt-0.5 leading-snug">' + esc(eq.note) + '</p>' +
         '</div>'
       ).join('');
 
       const planHtml = plan.map((id, i) =>
-        '<li class="text-[12px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b> <span class="text-slate-400">(' + esc(EX[id].en) + ')</span></li>'
+        '<li class="text-[12px] text-slate-700">' + (i + 1) + '. <b>' + esc(EX[id].name) + '</b></li>'
       ).join('');
 
       const isDuo = room.cat === 'duo';
-      const defaultFee = isDuo
-        ? '雙人共練／一對一私教 NT$300／時'
-        : '單人包廂加購 NT$80（月費會員價・單次原價 $160）';
+      const defaultFee = isDuo ? 'NT$300 / 時' : 'NT$80';
       let effectivePayMode = isDuo ? 'default' : (s.payMode || 'default');
       if (effectivePayMode === 'freePass' && appState.freePasses <= 0) effectivePayMode = 'default';
       if (effectivePayMode === 'points' && appState.points < REDEEM_COST) effectivePayMode = 'default';
@@ -1484,9 +1466,9 @@
       ];
       if (!isDuo) {
         if (appState.freePasses > 0) {
-          payOptions.push({ value: 'freePass', label: '🎟️ 使用免費包廂券（剩 ' + appState.freePasses + ' 張・NT$0 免費進場）' });
+          payOptions.push({ value: 'freePass', label: '🎟️ 免費包廂券（剩 ' + appState.freePasses + ' 張・NT$0）' });
         } else if (appState.points >= REDEEM_COST) {
-          payOptions.push({ value: 'points', label: '⭐ 直接折抵 ' + REDEEM_COST + ' 點免費預約（NT$0 免費進場）' });
+          payOptions.push({ value: 'points', label: '⭐ 折抵 ' + REDEEM_COST + ' 點（NT$0）' });
         }
       }
       const payHtml = payOptions.map(opt => {
@@ -1497,9 +1479,6 @@
             ? (isFreeOpt ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-slate-900 border-slate-900 text-white')
             : 'bg-slate-50 border-slate-200 text-slate-700') + '">' + opt.label + '</button>';
       }).join('');
-      const duoHint = isDuo
-        ? '<p class="mt-1.5 text-[10.5px] text-slate-400">免費包廂券適用於單人主題包廂；雙人／私教房含完整全身器材</p>'
-        : '';
       const isFreeSelected = effectivePayMode === 'freePass' || effectivePayMode === 'points';
       const confirmLabel = isFreeSelected
         ? (s.slot === '現在' ? '確認免費預約（NT$0）' : '確認免費預約 ' + esc(s.slot) + '（NT$0）')
@@ -1508,17 +1487,17 @@
       return '<div class="absolute inset-0 z-30"><div data-action="book-close" class="absolute inset-0 bg-slate-900/60"></div>' +
         '<div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-4 pb-5 max-h-[90%] overflow-y-auto no-scrollbar ' + (shouldAnimate ? 'animate-sheet' : '') + '">' +
           '<div class="mx-auto w-10 h-1 rounded-full bg-slate-300 mb-3"></div>' +
-          '<div class="flex items-start justify-between gap-2 mb-2.5">' +
-            '<div><p class="text-[11px] font-bold text-orange-600">包廂空間預覽與預約</p><p class="text-[19px] font-extrabold text-slate-900">' + esc(room.name) + '</p></div>' +
+          '<div class="flex items-center justify-between gap-2 mb-2.5">' +
+            '<p class="text-[19px] font-extrabold text-slate-900">' + esc(room.name) + '</p>' +
             '<button data-action="book-close" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center">✕</button>' +
           '</div>' +
           renderRoomPhoto(room.cat, 'h-40') +
-          '<div class="mt-3"><p class="text-[11.5px] font-extrabold text-slate-800 mb-1.5">包廂內配備（中英對照）</p><div class="grid grid-cols-2 gap-1.5">' + equipHtml + '</div></div>' +
-          '<p class="mt-3 text-[12px] font-bold text-slate-500">進場時段' + (!canBookNow ? '（僅可預約稍後空檔）' : '') + '</p><div class="mt-1 flex gap-1.5">' + slots + '</div>' +
-          '<p class="mt-3 text-[12px] font-bold text-slate-500">使用時長</p><div class="mt-1 flex gap-1.5">' + durs + '</div>' +
-          '<p class="mt-3 text-[12px] font-bold text-slate-500">本次 3 動作課表' + (appState.intent && INTENTS[appState.intent].cats.includes(room.cat) ? '（依你的情境帶入）' : '（主題預設）') + '</p>' +
+          '<div class="mt-3"><p class="text-[11.5px] font-extrabold text-slate-800 mb-1.5">配備</p><div class="grid grid-cols-2 gap-1.5">' + equipHtml + '</div></div>' +
+          '<p class="mt-3 text-[12px] font-bold text-slate-500">時段' + (!canBookNow ? '（稍後空檔）' : '') + '</p><div class="mt-1 flex gap-1.5">' + slots + '</div>' +
+          '<p class="mt-3 text-[12px] font-bold text-slate-500">時長</p><div class="mt-1 flex gap-1.5">' + durs + '</div>' +
+          '<p class="mt-3 text-[12px] font-bold text-slate-500">推薦動作</p>' +
           '<ul class="mt-1 space-y-1">' + planHtml + '</ul>' +
-          '<p class="mt-3 text-[12px] font-bold text-slate-500">付款與點數省錢折抵</p><div class="mt-1.5 space-y-1.5">' + payHtml + '</div>' + duoHint +
+          '<p class="mt-3 text-[12px] font-bold text-slate-500">費用</p><div class="mt-1.5 space-y-1.5">' + payHtml + '</div>' +
           '<button data-action="book-confirm" class="mt-3 w-full ' + (isFreeSelected ? 'bg-emerald-600' : 'bg-orange-500') + ' text-white font-extrabold rounded-xl py-3 text-[14.5px] active:scale-95 transition">' +
             confirmLabel +
           '</button>' +
@@ -1549,18 +1528,8 @@
         : '';
 
       const next = appState.nextSessionQueued
-        ? '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練（下週此時），+20 規律點數入帳</div>'
-        : '<button data-action="next-queue" class="mt-3 w-full rounded-xl p-3 text-left bg-slate-900 text-white active:scale-95 transition"><p class="text-[13.5px] font-extrabold">📅 一鍵先排下一次訓練</p><p class="text-[11px] text-orange-300 font-bold mt-0.5">先卡位明日／下週時段・立刻 +20 點（滿 ' + REDEEM_COST + ' 點換 1 次免費單人包廂）</p></button>';
-
-      const remainPts = Math.max(0, REDEEM_COST - appState.points);
-      const rewardProgress = appState.points >= REDEEM_COST
-        ? '<div class="mt-2.5 rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-between gap-2">' +
-            '<p class="text-[12px] font-bold text-emerald-800 leading-snug">🪙 目前累積 ⭐ ' + appState.points + ' 點，已可免費兌換 1 次單人包廂（NT$0）！</p>' +
-            '<button data-action="redeem-pass" class="shrink-0 bg-emerald-600 text-white rounded-lg px-2.5 py-1.5 text-[11.5px] font-extrabold active:scale-95">換 1 張免費券</button>' +
-          '</div>'
-        : '<div class="mt-2.5 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12px] font-bold text-amber-900 leading-snug">' +
-            '🪙 目前累積 ⭐ ' + appState.points + ' 點，再累積 ' + remainPts + ' 點就能免費使用一次單人包廂（省 $80–$160）' +
-          '</div>';
+        ? '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練，+20 點入帳</div>'
+        : '<button data-action="next-queue" class="mt-3 w-full rounded-xl p-3 text-left bg-slate-900 text-white active:scale-95 transition"><p class="text-[13.5px] font-extrabold">📅 一鍵先排下一次訓練</p><p class="text-[11px] text-orange-300 font-bold mt-0.5">明日／下週同時段・+20 點</p></button>';
 
       return '<div class="absolute inset-0 z-40"><div class="absolute inset-0 bg-slate-900/70"></div>' +
         '<div class="absolute inset-x-0 bottom-0 bg-slate-50 rounded-t-3xl p-5 max-h-[92%] overflow-y-auto no-scrollbar ' + (shouldAnimate ? 'animate-sheet' : '') + '">' +
@@ -1569,12 +1538,11 @@
           prBanner +
           '<div class="mt-3 rounded-xl p-3 text-white" style="background:linear-gradient(135deg,#0F172A,#1E293B)"><p class="text-[14px] font-extrabold"><span class="flame">🔥</span> 已連續 ' + w.streak + ' 週' + (s.goalJustMet ? '（本週達標，火苗 +1！）' : '') + '</p>' +
           '<p class="text-[12px] text-slate-300">本週進度：' + Math.min(w.weekDone, w.goal) + ' / ' + w.goal + ' 次</p></div>' +
-          '<p class="mt-4 text-[14px] font-extrabold text-slate-900">此刻的你感覺如何？</p><p class="text-[11px] text-slate-500">記錄今日完訓感受，額外 +10 規律點數</p>' +
+          '<div class="mt-4 flex items-center justify-between"><p class="text-[14px] font-extrabold text-slate-900">此刻感受</p><span class="text-[11px] font-bold text-orange-600">+10 點</span></div>' +
           '<div class="mt-2 grid grid-cols-2 gap-2">' + moods + '</div>' +
-          (s.mood ? '<p class="mt-2 text-[12px] font-bold text-emerald-600">已記錄今日完訓感受（+10 點）✨</p>' : '') +
+          (s.mood ? '<p class="mt-2 text-[12px] font-bold text-emerald-600">已記錄（+10 點）✨</p>' : '') +
           next +
-          rewardProgress +
-          '<button data-action="settle-close" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95">完成，查看進步與訓練紀錄</button>' +
+          '<button data-action="settle-close" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95">完成</button>' +
         '</div></div>';
     }
 
