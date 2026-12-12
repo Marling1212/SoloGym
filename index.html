@@ -118,7 +118,7 @@
       exercises: {
         chestpress: '', latpulldown: '',
         rowing: '', bandstretch: '', facepull: '',
-        legpress: '', hipabd: '', smith: '',
+        legpress: '', hipabd: '', smith: '', gobletsquat: '',
         triceps: '', incline: '', flatpress: '', curl: '',
         legcurl: '', foam: '', wallbar: '', trx: '',
         duoTrx: '', duoBall: '', duoStretch: ''
@@ -168,12 +168,13 @@
       legpress: {
         label: '腿推', enLabel: 'Leg Press Pod', prefix: 'L', count: 4, icon: 'move-down',
         roomSize: '約 2.5 坪・1 人專屬',
-        desc: 'Seated Leg Press・Leg Curl・固定軌道',
-        zones: ['thigh'],
+        desc: 'Seated Leg Press・Leg Curl・壺鈴啞鈴＋小板凳',
+        zones: ['thigh', 'glute'],
         equipment: [
           { zh: '坐姿腿推舉機', en: 'Seated Leg Press Machine', note: '固定軌道＋安全撥桿，不扛槓也不傷腰膝' },
           { zh: '坐姿腿後勾機', en: 'Seated Leg Curl Machine', note: '強化大腿後側與膝關節穩定度' },
-          { zh: '插銷式配重片組', en: 'Selectorized Weight Stack', note: '一根插銷調重量，免手動搬槓片' }
+          { zh: '壺鈴／輕量啞鈴組 (8–16kg)', en: 'Kettlebells & Light Dumbbells', note: '擴充高腳杯深蹲與羅馬尼亞硬舉（RDL），一房多練不單調' },
+          { zh: '防滑小板凳', en: 'Compact Step Bench', note: '可墊腳跟輔助深蹲或做單腳分腿蹲支撐' }
         ]
       },
       stretch: {
@@ -309,6 +310,12 @@
         setup: '護墊調至腳踝上方、膝蓋對齊轉軸', cue: '想像用腳跟把椅墊往屁股方向拉',
         varLabel: '腳尖勾起加強', varEn: 'Dorsiflexed Leg Curl', varSetup: '腳尖朝自己方向勾起', varCue: '大腿後側與小腿後側一起被喚醒'
       },
+      gobletsquat: {
+        name: '壺鈴高腳杯深蹲', en: 'Kettlebell Goblet Squat', equipEn: 'Kettlebell / Light Dumbbell + Step Bench',
+        zone: 'glute', diagram: 'gobletSquat', trackType: 'weight', defaultSets: 3, defaultWeight: 12, weightStep: 2, defaultReps: 12,
+        setup: '雙手捧起 8–12kg 壺鈴貼近胸口，腳跟可輕踩小板凳邊緣', cue: '屁股往後坐像坐矮板凳，膝蓋對準腳尖方向不內夾',
+        varLabel: '改壺鈴羅馬尼亞硬舉', varEn: 'Kettlebell Romanian Deadlift (RDL)', varSetup: '雙手握住 12–16kg 壺鈴自然下垂，膝蓋微彎固定', varCue: '屁股水平往後推向牆壁，感覺大腿後側被拉長再夾臀起身'
+      },
       foam: {
         name: '筋膜滾筒放鬆', en: 'Foam Roller Release', equipEn: 'Foam Roller',
         zone: 'core', diagram: 'foamRoll', trackType: 'timed', defaultSets: 3, defaultWeight: 0, weightStep: 0, defaultReps: 30,
@@ -351,7 +358,7 @@
       push:     ['chestpress', 'incline', 'triceps'],
       pull:     ['latpulldown', 'rowing', 'facepull'],
       glute:    ['smith', 'hipabd', 'legcurl'],
-      legpress: ['legpress', 'legcurl', 'hipabd'],
+      legpress: ['legpress', 'legcurl', 'gobletsquat'],
       stretch:  ['foam', 'wallbar', 'trx'],
       duo:      ['duoTrx', 'duoBall', 'duoStretch']
     };
@@ -369,8 +376,8 @@
       },
       knee: {
         emoji: '🦵', label: '想練下肢・怕姿勢錯傷膝蓋', cats: ['legpress', 'glute'],
-        plan: ['legpress', 'hipabd', 'smith'],
-        reason: '全程坐姿固定軌道發力，不用扛槓也不怕膝蓋代償'
+        plan: ['legpress', 'legcurl', 'gobletsquat'],
+        reason: '腿推機與腿後勾全固定軌道最護膝，再搭配 8–16kg 壺鈴做高腳杯深蹲或硬舉，安全又有變化'
       },
       relax: {
         emoji: '😮‍💨', label: '今天好累・只想動 30 分鐘不斷更', cats: ['stretch'],
@@ -704,6 +711,11 @@
           '<circle cx="76" cy="36" r="8.5" fill="' + B + '"/><path d="M76 46 L76 78 L114 78" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
           '<path d="M114 78 L104 104" stroke="' + O + '" stroke-width="7.5" stroke-linecap="round"/><circle cx="102" cy="100" r="5" fill="' + O + '"/>' +
           '<path d="M132 82 A20 20 0 0 1 114 108 M119 102 L113 108 L122 110" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="158" y="46" fill="#FDBA74" font-size="10" font-weight="700">腳跟往後勾回</text><text x="158" y="60" fill="#94A3B8" font-size="9">Curl heels under seat</text>',
+        gobletSquat:
+          '<rect x="64" y="100" width="38" height="8" rx="2" fill="' + G + '"/>' +
+          '<circle cx="88" cy="34" r="8.5" fill="' + B + '"/><path d="M88 44 L78 72 L104 82 L88 102" stroke="' + B + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M88 48 L104 54" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/><circle cx="108" cy="56" r="6.5" fill="' + O + '"/>' +
+          '<path d="M128 44 L128 74 M123 68 L128 75 L133 68" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="154" y="46" fill="#FDBA74" font-size="10" font-weight="700">捧壺鈴往後坐</text><text x="154" y="60" fill="#94A3B8" font-size="9">Hips back, knees out</text>',
         bandStretch:
           '<line x1="36" y1="18" x2="36" y2="108" stroke="' + G + '" stroke-width="6"/><line x1="36" y1="42" x2="102" y2="54" stroke="' + O + '" stroke-width="3"/>' +
           '<circle cx="122" cy="36" r="8.5" fill="' + B + '"/><path d="M122 46 L122 80 L114 108 M122 80 L132 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
@@ -1847,15 +1859,15 @@
             { weight: 45, reps: 12, done: true },
             { weight: 45, reps: 10, done: false }
           ],
-          hipabd: [
-            { weight: 25, reps: 15, done: false },
-            { weight: 25, reps: 15, done: false },
-            { weight: 25, reps: 15, done: false }
+          legcurl: [
+            { weight: 20, reps: 12, done: false },
+            { weight: 20, reps: 12, done: false },
+            { weight: 20, reps: 12, done: false }
           ],
-          smith: [
-            { weight: 25, reps: 12, done: false },
-            { weight: 25, reps: 12, done: false },
-            { weight: 25, reps: 12, done: false }
+          gobletsquat: [
+            { weight: 12, reps: 12, done: false },
+            { weight: 12, reps: 12, done: false },
+            { weight: 12, reps: 12, done: false }
           ]
         });
         appState.activeBooking = {
@@ -1866,7 +1878,7 @@
           plan,
           logs,
           variants: {},
-          diagramsOpen: { hipabd: true }
+          diagramsOpen: { gobletsquat: true }
         };
         appState.isDoorUnlocked = true;
         appState.activeTab = 'mypod';
