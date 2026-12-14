@@ -125,7 +125,7 @@
       }
     };
 
-    const STORAGE_KEY = 'sologym_state_v4';
+    const STORAGE_KEY = 'sologym_state_v5';
 
     // =========================================================
     // 靜態資料：場館規格（22 單人 + 4 雙人／私教 = 26 間，6 種主題・中英雙語器材）
@@ -447,6 +447,12 @@
     const SLOTS = ['現在', '20:00', '20:30', '21:00'];
     const DURATIONS = [30, 45, 60];
     const REDEEM_COST = 100;
+    const PTS_OPEN_GYM = 10;
+    const PTS_POD_FINISH = 30;
+    const PTS_NEXT_QUEUE = 5;
+    const PTS_NO_SHOW = 20;
+    const STREAK_MILESTONE_WEEKS = 4;
+    const STREAK_MILESTONE_PASSES = 2;
 
     // =========================================================
     // LocalStorage 持久化讀寫
@@ -503,7 +509,7 @@
           : JSON.parse(JSON.stringify(INITIAL_RECORDS)),
         weekly: saved && saved.weekly
           ? saved.weekly
-          : { streak: 4, weekDone: 1, goal: 2, shields: 2, shieldActive: false, goalMet: false },
+          : { streak: 3, weekDone: 1, goal: 2, shields: 2, shieldActive: false, goalMet: false },
         nextSessionQueued: saved ? Boolean(saved.nextSessionQueued) : false,
         progressExId: 'rowing',
         expandedRecordId: null,
@@ -899,7 +905,7 @@
             (appState.openGymCheckedToday
               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
               : 'bg-slate-900 text-white active:scale-95') + '">' +
-            (appState.openGymCheckedToday ? '今日已打卡 ✓' : '打卡 +30點') +
+            (appState.openGymCheckedToday ? '今日已打卡 ✓' : '打卡 +' + PTS_OPEN_GYM + '點') +
           '</button>' +
         '</div>';
 
@@ -1190,10 +1196,18 @@
           (w.shields > 0 ? 'bg-sky-500 text-white' : 'bg-white/10 text-slate-400') + '">' + icon('shield', 'w-4 h-4') + '🛡️ 本週忙碌保護盾（剩 ' + w.shields + ' 張）</button>' +
           '<p class="mt-1.5 text-[11px] text-slate-300 leading-snug">忙碌時可凍結連勝，或預約 <button data-action="go-stretch" class="underline text-orange-300 font-bold">伸展 30 分鐘</button></p>';
       }
+      const mod = w.streak % STREAK_MILESTONE_WEEKS;
+      const milestoneDone = w.streak > 0 && mod === 0;
+      const milestoneText = milestoneDone
+        ? '🎉 滿 ' + STREAK_MILESTONE_WEEKS + ' 週已送 ' + STREAK_MILESTONE_PASSES + ' 張券'
+        : '再 ' + (STREAK_MILESTONE_WEEKS - mod) + ' 週送 ' + STREAK_MILESTONE_PASSES + ' 張免費券';
+
       return '<section class="rounded-2xl p-4 text-white" style="background:linear-gradient(135deg,#0F172A 0%,#1E293B 100%);box-shadow:0 10px 24px rgba(15,23,42,.25)">' +
-        '<div class="flex items-center gap-3"><span class="text-4xl flame">🔥</span><div class="min-w-0">' +
+        '<div class="flex items-center gap-3"><span class="text-4xl flame">🔥</span><div class="min-w-0 flex-1">' +
           '<p class="text-[15px] font-extrabold leading-snug">已連續 <span class="text-orange-400 text-[22px]">' + w.streak + '</span> 週維持運動節奏</p>' +
-          '<p class="text-[12px] text-slate-300">本週進度：' + Math.min(w.weekDone, w.goal) + ' / ' + w.goal + ' 次' + (met && !w.shieldActive ? '・本週達標 ✅' : '') + '</p></div></div>' +
+          '<p class="text-[12px] text-slate-300">本週進度：' + Math.min(w.weekDone, w.goal) + ' / ' + w.goal + ' 次' + (met && !w.shieldActive ? '・本週達標 ✅' : '') + '</p>' +
+          '<span class="mt-1 inline-block text-[10.5px] font-bold px-2 py-0.5 rounded-full ' + (milestoneDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-orange-300') + '">' + milestoneText + '</span>' +
+        '</div></div>' +
         '<div class="mt-3 flex gap-1.5">' + dots + '</div>' + shield +
       '</section>';
     }
@@ -1227,9 +1241,9 @@
           '</div>' +
         '</div>' +
         '<div class="flex flex-wrap gap-1.5 text-[10.5px] font-bold text-slate-600">' +
-          '<span class="bg-slate-100 rounded-full px-2 py-0.5">開放區打卡 +30</span>' +
-          '<span class="bg-slate-100 rounded-full px-2 py-0.5">包廂完訓 +50</span>' +
-          '<span class="bg-slate-100 rounded-full px-2 py-0.5">先排下次 +20</span>' +
+          '<span class="bg-slate-100 rounded-full px-2 py-0.5">開放區打卡 +' + PTS_OPEN_GYM + '</span>' +
+          '<span class="bg-slate-100 rounded-full px-2 py-0.5">包廂完訓 +' + PTS_POD_FINISH + '</span>' +
+          '<span class="bg-slate-100 rounded-full px-2 py-0.5">先排下次 +' + PTS_NEXT_QUEUE + '（爽約 -' + PTS_NO_SHOW + '）</span>' +
         '</div>' +
         '<button data-action="redeem-pass" ' + (canRedeem ? '' : 'disabled') + ' class="w-full rounded-xl py-2.5 text-[13px] font-extrabold transition ' +
           (canRedeem ? 'bg-orange-500 text-white active:scale-95 shadow-sm' : 'bg-slate-100 text-slate-400 cursor-not-allowed') + '">' +
@@ -1357,7 +1371,7 @@
 
         const isOpenGym = r.cat === 'open';
         const subMeta = isOpenGym
-          ? r.date + ' ' + r.time + '・自由訓練區打卡・+30 點'
+          ? r.date + ' ' + r.time + '・自由訓練區打卡・+' + PTS_OPEN_GYM + ' 點'
           : r.date + ' ' + r.time + '・' + (r.totalSets || (r.done * 3)) + ' 組' + (r.totalVolume > 0 ? '・' + fmtNum(r.totalVolume) + ' kg' : '');
 
         return '<div class="rounded-xl bg-white p-3 shadow-sm">' +
@@ -1382,7 +1396,7 @@
         viewRewardsCard() +
         viewProgressCard() +
         viewZoneCard() +
-        (appState.nextSessionQueued ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練，規律點數 +20</div>' : '') +
+        (appState.nextSessionQueued ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練（+' + PTS_NEXT_QUEUE + ' 點・2hr 前可改期）</div>' : '') +
         '<div><h3 class="text-[15px] font-extrabold text-slate-900 mb-2">歷史紀錄</h3><div class="space-y-2">' + list + '</div></div></div>';
     }
 
@@ -1528,19 +1542,21 @@
         : '';
 
       const next = appState.nextSessionQueued
-        ? '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練，+20 點入帳</div>'
-        : '<button data-action="next-queue" class="mt-3 w-full rounded-xl p-3 text-left bg-slate-900 text-white active:scale-95 transition"><p class="text-[13.5px] font-extrabold">📅 一鍵先排下一次訓練</p><p class="text-[11px] text-orange-300 font-bold mt-0.5">明日／下週同時段・+20 點</p></button>';
+        ? '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[12.5px] font-bold text-emerald-700">✅ 已先排好下一次訓練，+' + PTS_NEXT_QUEUE + ' 點（2hr 前可改期）</div>'
+        : '<button data-action="next-queue" class="mt-3 w-full rounded-xl p-3 text-left bg-slate-900 text-white active:scale-95 transition"><p class="text-[13.5px] font-extrabold">📅 一鍵先排下一次訓練</p><p class="text-[11px] text-orange-300 font-bold mt-0.5">明日／下週同時段・+' + PTS_NEXT_QUEUE + ' 點（2hr 前可改期，爽約 -' + PTS_NO_SHOW + '）</p></button>';
 
       return '<div class="absolute inset-0 z-40"><div class="absolute inset-0 bg-slate-900/70"></div>' +
         '<div class="absolute inset-x-0 bottom-0 bg-slate-50 rounded-t-3xl p-5 max-h-[92%] overflow-y-auto no-scrollbar ' + (shouldAnimate ? 'animate-sheet' : '') + '">' +
           '<div class="text-center"><p class="text-3xl">🎉</p><p class="text-[20px] font-extrabold text-slate-900">完訓結算</p>' +
-          '<p class="text-[12px] text-slate-500">完成 ' + s.summary.totalSets + ' 組' + (s.summary.totalVolume > 0 ? '・總量 ' + fmtNum(s.summary.totalVolume) + ' kg' : '') + '・' + s.summary.duration + ' 分鐘・+50 點</p></div>' +
+          '<p class="text-[12px] text-slate-500">完成 ' + s.summary.totalSets + ' 組' + (s.summary.totalVolume > 0 ? '・總量 ' + fmtNum(s.summary.totalVolume) + ' kg' : '') + '・' + s.summary.duration + ' 分鐘・+' + PTS_POD_FINISH + ' 點</p></div>' +
           prBanner +
           '<div class="mt-3 rounded-xl p-3 text-white" style="background:linear-gradient(135deg,#0F172A,#1E293B)"><p class="text-[14px] font-extrabold"><span class="flame">🔥</span> 已連續 ' + w.streak + ' 週' + (s.goalJustMet ? '（本週達標，火苗 +1！）' : '') + '</p>' +
-          '<p class="text-[12px] text-slate-300">本週進度：' + Math.min(w.weekDone, w.goal) + ' / ' + w.goal + ' 次</p></div>' +
-          '<div class="mt-4 flex items-center justify-between"><p class="text-[14px] font-extrabold text-slate-900">此刻感受</p><span class="text-[11px] font-bold text-orange-600">+10 點</span></div>' +
+          '<p class="text-[12px] text-slate-300">本週進度：' + Math.min(w.weekDone, w.goal) + ' / ' + w.goal + ' 次</p>' +
+          (s.milestoneAwarded ? '<p class="mt-1.5 text-[12px] font-extrabold text-emerald-300">🎉 連續 ' + STREAK_MILESTONE_WEEKS + ' 週達標，已贈送 ' + STREAK_MILESTONE_PASSES + ' 張免費單人包廂券！</p>' : '') +
+          '</div>' +
+          '<p class="mt-4 text-[14px] font-extrabold text-slate-900">此刻感受</p>' +
           '<div class="mt-2 grid grid-cols-2 gap-2">' + moods + '</div>' +
-          (s.mood ? '<p class="mt-2 text-[12px] font-bold text-emerald-600">已記錄（+10 點）✨</p>' : '') +
+          (s.mood ? '<p class="mt-2 text-[12px] font-bold text-emerald-600">已記錄 ✨</p>' : '') +
           next +
           '<button data-action="settle-close" class="mt-3 w-full bg-orange-500 text-white font-extrabold rounded-xl py-3 text-[15px] active:scale-95">完成</button>' +
         '</div></div>';
@@ -1731,6 +1747,23 @@
       showToast('已取消預約' + refundMsg);
     }
 
+    function recordWeeklyCompletion() {
+      const w = appState.weekly;
+      w.weekDone++;
+      let goalJustMet = false;
+      let milestoneAwarded = false;
+      if (!w.goalMet && !w.shieldActive && w.weekDone >= w.goal) {
+        w.goalMet = true;
+        w.streak++;
+        goalJustMet = true;
+        if (w.streak % STREAK_MILESTONE_WEEKS === 0) {
+          appState.freePasses += STREAK_MILESTONE_PASSES;
+          milestoneAwarded = true;
+        }
+      }
+      return { goalJustMet, milestoneAwarded };
+    }
+
     function finishTraining() {
       const b = appState.activeBooking;
       if (!b) return;
@@ -1790,18 +1823,16 @@
       if (firstWeightEx) appState.progressExId = firstWeightEx.id;
       appState.expandedRecordId = rec.id;
 
-      appState.points += 50;
+      appState.points += PTS_POD_FINISH;
       room.status = 'cleaning';
-      const w = appState.weekly;
-      w.weekDone++;
-      let goalJustMet = false;
-      if (!w.goalMet && !w.shieldActive && w.weekDone >= w.goal) { w.goalMet = true; w.streak++; goalJustMet = true; }
+      const weeklyRes = recordWeeklyCompletion();
       appState.settlement = {
         recordId: rec.id,
         mood: null,
         summary: { done: rec.done, total: b.plan.length, duration: b.duration, totalSets, totalVolume },
         prs,
-        goalJustMet
+        goalJustMet: weeklyRes.goalJustMet,
+        milestoneAwarded: weeklyRes.milestoneAwarded
       };
       appState.activeBooking = null;
       appState.isDoorUnlocked = false;
@@ -1893,13 +1924,8 @@
       'open-gym-checkin': () => {
         if (appState.openGymCheckedToday) return;
         appState.openGymCheckedToday = true;
-        appState.points += 30;
-        const w = appState.weekly;
-        w.weekDone++;
-        if (!w.goalMet && !w.shieldActive && w.weekDone >= w.goal) {
-          w.goalMet = true;
-          w.streak++;
-        }
+        appState.points += PTS_OPEN_GYM;
+        const weeklyRes = recordWeeklyCompletion();
         const now = new Date();
         const pad = n => String(n).padStart(2, '0');
         appState.records.push({
@@ -1918,7 +1944,11 @@
           exercises: []
         });
         savePersistentState();
-        showToast('🏋️ 自由訓練區打卡成功！+30 點（滿 ' + REDEEM_COST + ' 點可免費換包廂券）', 'success');
+        if (weeklyRes.milestoneAwarded) {
+          showToast('🎉 連續 ' + STREAK_MILESTONE_WEEKS + ' 週達標！+' + PTS_OPEN_GYM + ' 點並獲贈 ' + STREAK_MILESTONE_PASSES + ' 張免費單人包廂券', 'success');
+        } else {
+          showToast('🏋️ 自由訓練區打卡！+' + PTS_OPEN_GYM + ' 點', 'success');
+        }
       },
       'book-close': () => { appState.sheet = null; },
       'book-slot': el => { if (appState.sheet) appState.sheet.slot = el.dataset.value; },
@@ -2063,17 +2093,15 @@
       'mood-pick': el => {
         const s = appState.settlement;
         if (!s) return;
-        const first = !s.mood;
         s.mood = el.dataset.value;
         const rec = appState.records.find(r => r.id === s.recordId);
         if (rec) rec.mood = s.mood;
-        if (first) appState.points += 10;
         savePersistentState();
       },
       'next-queue': () => {
         if (appState.nextSessionQueued) return;
         appState.nextSessionQueued = true;
-        appState.points += 20;
+        appState.points += PTS_NEXT_QUEUE;
         const nextCat = appState.intent && INTENTS[appState.intent] ? INTENTS[appState.intent].cats[0] : 'push';
         const nextRoom = appState.rooms.find(r => r.cat === nextCat) || appState.rooms[0];
         appState.upcomingBookings.push({
@@ -2086,7 +2114,7 @@
           paymentType: 'queued'
         });
         savePersistentState();
-        showToast('已先排下一次訓練，+20 規律點數', 'success');
+        showToast('已先排下一次訓練，+' + PTS_NEXT_QUEUE + ' 點（2hr 前可改期，爽約 -' + PTS_NO_SHOW + '）', 'success');
       },
       'redeem-pass': () => {
         if (appState.points < REDEEM_COST) {
