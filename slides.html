@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo Board｜簡報圖片快速展示</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F172A'/%3E%3Cpath d='M18 24v16M46 24v16M23 28v8M41 28v8M23 32h18' stroke='%23F97316' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop { animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="galleryRoot" class="flex-1 flex flex-col min-h-screen"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const IMAGES = [
+      {
+        id: 'single-card',
+        src: 'assets/board/single-magnet-card.png',
+        badge: '最新主打｜單張精細磁鐵卡',
+        title: '坐姿高位下拉（B01 背拉包廂｜標準寬握正手）',
+        desc: '無火柴人精細醫學健身插畫：正面含雙格動作分解、背部三層肌群分色解剖（闊背肌／大圓肌 vs. 中下斜方／菱形肌 vs. 上斜方防代償）、3 步驟上機設定與新手起始重量；背面含正確體感、常見錯誤修正與 10 秒無聲示範 QR。',
+        featured: true
+      },
+      {
+        id: 'overview',
+        src: 'assets/board/01-board-overview.png',
+        badge: '01｜概念總覽',
+        title: '包廂磁吸牆空間配置與 4 大設計重點',
+        desc: '標出 ① MENU 可選區、② DONE 完成區、③ 側邊落地鏡對鏡打卡位、④ 刻意不放白板筆（零耗材 5 秒歸位）。'
+      },
+      {
+        id: 'journey',
+        src: 'assets/board/03-user-journey.png',
+        badge: '02｜使用流程',
+        title: '30 分鐘不碰手機｜4 步驟實體互動旅程',
+        desc: '進門挑卡 → 看卡調機 → 完訓貼牆 → 對鏡一拍，並清楚切分「Solo Gym App」與「Solo Board 牆面」各自負責的體驗。'
+      },
+      {
+        id: 'six-pods',
+        src: 'assets/board/04-six-pods-system.png',
+        badge: '03｜全館對應',
+        title: '6 種主題包廂 × 專屬磁吸卡組一覽',
+        desc: '完整對齊 L 腿推、P 胸推、B 背拉、G 臀腿、S 伸展、D 雙人／私教 6 種包廂器材與對應雙面動作卡清單。'
+      },
+      {
+        id: 'anatomy-v1',
+        src: 'assets/board/02-card-anatomy.png',
+        badge: '04｜結構示意（初版）',
+        title: '雙面磁鐵卡功能標註與材質規格',
+        desc: '展示厚片雙面軟磁鐵的 5 大功能區塊拆解與防水防汗、酒精可擦拭消毒的硬體設計巧思。'
+      },
+      {
+        id: 'wall-photo',
+        src: 'assets/board/solo-board-wall.png',
+        badge: '實景圖 A',
+        title: '包廂磁吸牆面與落地鏡配置實景',
+        desc: '深藍霧面烤漆鐵板搭配溫潤橡木格柵與無框全身鏡，呈現包廂內的實際視覺氛圍。'
+      },
+      {
+        id: 'card-closeup',
+        src: 'assets/board/magnet-card-closeup.png',
+        badge: '實景圖 B',
+        title: '厚片霧面磁鐵卡實體質感特寫',
+        desc: '圓角厚片霧面磁鐵貼附在鐵板上的厚度與止滑手感示意。'
+      }
+    ];
+
+    const state = {
+      activeIndex: null // null or 0..IMAGES.length-1
+    };
+
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const icon = (name, cls) => '<i data-lucide="' + name + '" class="' + (cls || 'w-4 h-4') + '"></i>';
+
+    function openLightbox(idx) {
+      state.activeIndex = (idx + IMAGES.length) % IMAGES.length;
+      render();
+    }
+
+    function closeLightbox() {
+      if (state.activeIndex === null) return;
+      state.activeIndex = null;
+      render();
+    }
+
+    function stepLightbox(delta) {
+      if (state.activeIndex === null) return;
+      state.activeIndex = (state.activeIndex + delta + IMAGES.length) % IMAGES.length;
+      render();
+    }
+
+    function renderLightbox() {
+      if (state.activeIndex === null) return '';
+      const item = IMAGES[state.activeIndex];
+      return '<div data-action="lb-backdrop" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex flex-col justify-between p-4 sm:p-6 animate-pop">' +
+        '<div class="flex flex-wrap items-center justify-between gap-3 max-w-7xl w-full mx-auto">' +
+          '<div class="flex items-center gap-2.5 min-w-0">' +
+            '<span class="px-2.5 py-1 rounded-full bg-orange-500 text-white text-[11px] font-black shrink-0">' + (state.activeIndex + 1) + ' / ' + IMAGES.length + '</span>' +
+            '<span class="px-2.5 py-1 rounded-lg bg-white/10 text-orange-300 text-[11px] font-extrabold shrink-0">' + esc(item.badge) + '</span>' +
+            '<h2 class="text-sm sm:text-base font-black text-white truncate">' + esc(item.title) + '</h2>' +
+          '</div>' +
+          '<div class="flex items-center gap-2">' +
+            '<a href="' + esc(item.src) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 text-xs font-bold transition">' +
+              icon('external-link', 'w-3.5 h-3.5') + '新分頁開原圖' +
+            '</a>' +
+            '<button data-action="lb-close" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-extrabold transition">' +
+              icon('x', 'w-4 h-4') + '關閉 (ESC)' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="relative flex-1 flex items-center justify-center my-3 min-h-0">' +
+          '<button data-action="lb-prev" aria-label="上一張" class="absolute left-1 sm:left-4 z-10 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-orange-500 border border-white/15 text-white flex items-center justify-center shadow-xl transition active:scale-95">' +
+            icon('chevron-left', 'w-6 h-6') +
+          '</button>' +
+          '<img src="' + esc(item.src) + '" alt="' + esc(item.title) + '" class="max-w-[95vw] max-h-[82vh] w-auto h-auto object-contain rounded-2xl shadow-2xl border border-white/10 select-none" />' +
+          '<button data-action="lb-next" aria-label="下一張" class="absolute right-1 sm:right-4 z-10 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-orange-500 border border-white/15 text-white flex items-center justify-center shadow-xl transition active:scale-95">' +
+            icon('chevron-right', 'w-6 h-6') +
+          '</button>' +
+        '</div>' +
+
+        '<div class="max-w-4xl w-full mx-auto text-center space-y-1.5">' +
+          '<p class="text-xs sm:text-sm text-slate-300 leading-relaxed">' + esc(item.desc) + '</p>' +
+          '<p class="text-[11px] text-slate-500">鍵盤 ← / → 切換上一張、下一張｜ESC 或點擊背景關閉</p>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function render() {
+      const hero = IMAGES[0];
+      const gridItems = IMAGES.slice(1);
+
+      const gridHtml = gridItems.map((item, idx) => {
+        const realIndex = idx + 1;
+        return '<article data-action="lb-open" data-index="' + realIndex + '" class="group cursor-pointer rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-orange-500/70 overflow-hidden shadow-lg hover:shadow-orange-500/10 transition flex flex-col">' +
+          '<div class="relative aspect-video bg-slate-950 overflow-hidden">' +
+            '<img src="' + esc(item.src) + '" alt="' + esc(item.title) + '" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300" />' +
+            '<span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/15 text-[11px] font-extrabold text-orange-300 backdrop-blur-sm">' + esc(item.badge) + '</span>' +
+            '<span class="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/85 border border-white/15 text-[11px] font-bold text-white opacity-90 group-hover:bg-orange-500 group-hover:border-orange-400 transition">' + icon('maximize-2', 'w-3 h-3') + '全螢幕放大</span>' +
+          '</div>' +
+          '<div class="p-4 flex-1 flex flex-col justify-between gap-2">' +
+            '<div>' +
+              '<h3 class="text-[15px] font-black text-white leading-snug group-hover:text-orange-300 transition">' + esc(item.title) + '</h3>' +
+              '<p class="text-xs text-slate-400 mt-1.5 leading-relaxed">' + esc(item.desc) + '</p>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      document.getElementById('galleryRoot').innerHTML =
+        '<header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">' +
+          '<div class="flex items-center gap-3">' +
+            '<div class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center text-white shrink-0 shadow">' + icon('images', 'w-5 h-5') + '</div>' +
+            '<div>' +
+              '<div class="flex items-center gap-2">' +
+                '<h1 class="text-[16px] sm:text-[18px] font-black text-white tracking-tight">Solo Board｜簡報圖片快速展示</h1>' +
+                '<span class="px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/35 text-[10px] font-extrabold text-orange-300">共 ' + IMAGES.length + ' 張・點擊全螢幕</span>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-400">點任一張圖片可全螢幕放大，並支援鍵盤 ← / → 左右鍵快速翻頁 Demo</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<button data-action="lb-open" data-index="0" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs font-extrabold transition active:scale-95">' +
+              icon('presentation', 'w-4 h-4') + '一鍵開始全螢幕展示' +
+            '</button>' +
+            '<a href="board.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">' +
+              icon('magnet', 'w-4 h-4 text-orange-400') + '互動磁吸牆 Demo' +
+            '</a>' +
+            '<a href="index.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white text-xs font-bold transition">' +
+              icon('smartphone', 'w-3.5 h-3.5') + '手機 App 原型' +
+            '</a>' +
+          '</div>' +
+        '</header>' +
+
+        '<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-8">' +
+          '<section>' +
+            '<article data-action="lb-open" data-index="0" class="group cursor-pointer rounded-3xl bg-gradient-to-br from-slate-900 to-slate-900/95 border-2 border-orange-500/55 hover:border-orange-400 overflow-hidden shadow-2xl transition grid grid-cols-1 lg:grid-cols-[1.55fr_1fr]">' +
+              '<div class="relative aspect-video bg-slate-950 overflow-hidden">' +
+                '<img src="' + esc(hero.src) + '" alt="' + esc(hero.title) + '" class="w-full h-full object-cover group-hover:scale-[1.015] transition duration-300" />' +
+                '<span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-orange-500 text-white text-xs font-black shadow-lg">' + esc(hero.badge) + '</span>' +
+              '</div>' +
+              '<div class="p-6 sm:p-7 flex flex-col justify-between gap-5">' +
+                '<div class="space-y-3">' +
+                  '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-300 text-[11px] font-extrabold">' +
+                    icon('sparkles', 'w-3.5 h-3.5') + '簡報核心單卡展示' +
+                  '</div>' +
+                  '<h2 class="text-xl sm:text-2xl font-black text-white leading-snug group-hover:text-orange-300 transition">' + esc(hero.title) + '</h2>' +
+                  '<p class="text-sm text-slate-300 leading-relaxed">' + esc(hero.desc) + '</p>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-800">' +
+                  '<span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500 group-hover:bg-orange-400 text-white text-xs font-black transition">' +
+                    icon('maximize-2', 'w-4 h-4') + '點擊全螢幕放大檢視' +
+                  '</span>' +
+                  '<a href="' + esc(hero.src) + '" target="_blank" rel="noopener" data-stop-card="1" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold transition">' +
+                    icon('external-link', 'w-3.5 h-3.5') + '單獨開原圖' +
+                  '</a>' +
+                '</div>' +
+              '</div>' +
+            '</article>' +
+          '</section>' +
+
+          '<section class="space-y-4">' +
+            '<div class="flex items-center justify-between">' +
+              '<h2 class="text-base sm:text-lg font-black text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-orange-500"></span>簡報說明圖與實景圖庫</h2>' +
+              '<span class="text-xs text-slate-400">依簡報順序排列・點擊任一張即可放大</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">' + gridHtml + '</div>' +
+          '</section>' +
+        '</main>' +
+
+        renderLightbox();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-stop-card]')) return;
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const act = btn.getAttribute('data-action');
+      if (act === 'lb-open') {
+        openLightbox(Number(btn.getAttribute('data-index') || 0));
+      } else if (act === 'lb-close') {
+        closeLightbox();
+      } else if (act === 'lb-prev') {
+        e.stopPropagation();
+        stepLightbox(-1);
+      } else if (act === 'lb-next') {
+        e.stopPropagation();
+        stepLightbox(1);
+      } else if (act === 'lb-backdrop' && e.target === btn) {
+        closeLightbox();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (state.activeIndex === null) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') stepLightbox(-1);
+      else if (e.key === 'ArrowRight') stepLightbox(1);
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>
