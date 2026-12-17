@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solo Board｜包廂實體磁吸動作牆</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F172A'/%3E%3Cpath d='M18 24v16M46 24v16M23 28v8M41 28v8M23 32h18' stroke='%23F97316' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: #1C1917;
+      color: #F8FAFC;
+    }
+    /* Warm oak vertical slat architectural frame */
+    .oak-slats {
+      background-color: #B48252;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(56, 33, 14, 0.34) 0px,
+        rgba(56, 33, 14, 0.34) 5px,
+        rgba(222, 178, 132, 0.22) 5px,
+        rgba(222, 178, 132, 0.22) 14px,
+        rgba(145, 98, 56, 0.22) 14px,
+        rgba(145, 98, 56, 0.22) 18px
+      );
+    }
+    /* Matte magnetic steel wall texture */
+    .magnet-board {
+      background-color: #0F172A;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 0 18px 36px rgba(0, 0, 0, 0.38),
+        0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    /* Physical thick rounded magnetic card feel */
+    .magnet-card {
+      box-shadow:
+        0 8px 18px rgba(2, 6, 23, 0.45),
+        0 2px 0 #334155,
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .magnet-card:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 14px 26px rgba(2, 6, 23, 0.58),
+        0 3px 0 #475569,
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .drop-active {
+      box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0.85), 0 0 24px rgba(249, 115, 22, 0.22);
+      background-color: rgba(249, 115, 22, 0.08) !important;
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop { animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="boardRoot" class="flex-1 flex flex-col min-h-screen"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================
+    // 6 種包廂與實體磁吸動作卡資料（對齊 Solo Gym 場館規格）
+    // =========================================================
+    const PODS = [
+      {
+        key: 'legpress', code: 'L01', label: '腿推包廂', en: 'Leg Press Pod',
+        equip: '坐姿腿推機・腿後勾機・壺鈴 8–16kg・小板凳',
+        cards: ['legpress', 'legcurl', 'gobletsquat']
+      },
+      {
+        key: 'push', code: 'P01', label: '胸推包廂', en: 'Push Pod',
+        equip: '坐姿胸推／蝴蝶複合機・訓練椅・可調啞鈴',
+        cards: ['chestpress', 'incline', 'triceps']
+      },
+      {
+        key: 'pull', code: 'B01', label: '背拉包廂', en: 'Pull Pod',
+        equip: '高位下拉／坐姿划船二合一機・把手・彈力帶',
+        cards: ['latpulldown', 'rowing', 'facepull', 'bandstretch']
+      },
+      {
+        key: 'glute', code: 'G01', label: '臀腿包廂', en: 'Glute & Smith Pod',
+        equip: '史密斯機・臀推椅・坐姿髖外展機・翹臀彈力帶',
+        cards: ['smith', 'hipabd', 'legcurl']
+      },
+      {
+        key: 'stretch', code: 'S01', label: '伸展包廂', en: 'Stretch & Mobility Pod',
+        equip: '木質肋木架・TRX 懸吊帶・筋膜滾筒・花生球',
+        cards: ['foam', 'wallbar', 'trx']
+      },
+      {
+        key: 'duo', code: 'D01', label: '雙人／私教', en: 'Duo & 1-on-1 PT Pod',
+        equip: '多功能半框史密斯滑輪架・雙椅啞鈴・雙 TRX・藥球',
+        cards: ['duoTrx', 'duoBall', 'duoStretch']
+      }
+    ];
+
+    const EX = {
+      chestpress: {
+        name: '坐姿胸推機', en: 'Seated Chest Press', diagram: 'chestPress',
+        setup: '座椅高度調至握把對齊胸線', cue: '肩膀下沉貼椅背，向前推出時吐氣',
+        varLabel: '改蝴蝶機夾胸', varEn: 'Seated Pec Fly', varSetup: '插銷切換夾胸臂、手肘微彎', varCue: '想像抱住一棵大樹往胸前合攏'
+      },
+      incline: {
+        name: '上斜啞鈴推胸', en: 'Incline Dumbbell Press', diagram: 'dbPress',
+        setup: '訓練椅靠背調至 30°（第 2 格）鎖定', cue: '想像把兩側牆夾向胸口中央，肩膀壓進椅背',
+        varLabel: '改平躺練胸中', varEn: 'Flat Dumbbell Press', varSetup: '椅背放平至 0°', varCue: '平躺時整片胸肌發力，手肘約 45° 打開'
+      },
+      triceps: {
+        name: '啞鈴過頭三頭伸展', en: 'Overhead Dumbbell Extension', diagram: 'tricepsPush',
+        setup: '選 6–10kg 啞鈴坐穩在訓練椅', cue: '手肘夾向耳朵不動，只讓前臂往上推直',
+        varLabel: '改板凳臂屈伸', varEn: 'Bench Triceps Dip', varSetup: '雙手撐在訓練椅邊緣、雙腳前踩', varCue: '背貼近椅緣往下沉，手臂後側超有感'
+      },
+      latpulldown: {
+        name: '高位滑輪下拉', en: 'Lat Pulldown', diagram: 'latPulldown',
+        setup: '膝蓋壓緊擋墊、雙手略寬於肩', cue: '想像用手肘往下插進口袋，胸口微微挺向橫桿',
+        varLabel: '改反手窄握下拉', varEn: 'Underhand Close Pulldown', varSetup: '改反手窄握、身體略微後傾 10°', varCue: '下背拉緊更有感，二頭肌也會一起幫忙'
+      },
+      rowing: {
+        name: '坐姿滑輪划船', en: 'Seated Cable Row', diagram: 'cableRow',
+        setup: '滑輪座插銷調至目標重量、雙腳踩穩', cue: '想像手肘往後口袋插，不要用雙手硬拉',
+        varLabel: '改單手划船', varEn: 'Single-Arm Cable Row', varSetup: '換單手握把、身體微轉向滑輪', varCue: '把手肘「夾」向腰側，左右分開練更容易找到背肌'
+      },
+      facepull: {
+        name: '滑輪繩索面拉', en: 'Cable Rope Face Pull', diagram: 'facePull',
+        setup: '滑輪調至眼睛高度並掛繩索把手', cue: '想像把繩子拉向兩邊耳朵，手肘比手腕高',
+        varLabel: '改彈力帶面拉', varEn: 'Band Face Pull', varSetup: '彈力帶固定於與眼睛同高處', varCue: '站穩、胸口挺起，拉開時肩膀不聳'
+      },
+      bandstretch: {
+        name: '彈力帶肩頸伸展', en: 'Band Shoulder Stretch', diagram: 'bandStretch',
+        setup: '彈力帶雙手拉開與肩同寬', cue: '吐氣時讓肩膀離耳朵越遠越好，微微拉伸就好',
+        varLabel: '改開胸伸展', varEn: 'Band Chest Opener', varSetup: '彈力帶高舉過頭慢慢繞到身後', varCue: '想像胸口往前打開、肩胛骨往後輕夾'
+      },
+      legpress: {
+        name: '坐姿腿推舉', en: 'Seated Leg Press', diagram: 'legPress',
+        setup: '腿推機安全撥桿向外撥開', cue: '腳跟踩穩推地板，推到快伸直就好，膝蓋不鎖死',
+        varLabel: '腳位放高練臀', varEn: 'High-Foot Leg Press (Glutes)', varSetup: '雙腳踩踏板上緣、與肩同寬', varCue: '想像用臀部把踏板推遠，大腿後側更有感'
+      },
+      legcurl: {
+        name: '坐姿腿後勾', en: 'Seated Leg Curl', diagram: 'legCurl',
+        setup: '護墊調至腳踝上方、膝蓋對齊轉軸', cue: '想像用腳跟把椅墊往屁股方向拉',
+        varLabel: '腳尖勾起加強', varEn: 'Dorsiflexed Leg Curl', varSetup: '腳尖朝自己方向勾起', varCue: '大腿後側與小腿後側一起被喚醒'
+      },
+      gobletsquat: {
+        name: '壺鈴高腳杯深蹲', en: 'Kettlebell Goblet Squat', diagram: 'gobletSquat',
+        setup: '捧起 8–12kg 壺鈴貼近胸口，腳跟踩小板凳', cue: '屁股往後坐像坐矮板凳，膝蓋對準腳尖不內夾',
+        varLabel: '改壺鈴硬舉 RDL', varEn: 'Kettlebell Romanian Deadlift', varSetup: '雙手握 12–16kg 壺鈴自然下垂，膝蓋微彎', varCue: '屁股水平往後推向牆壁，拉長腿後側再夾臀起身'
+      },
+      smith: {
+        name: '史密斯臀推', en: 'Smith Machine Hip Thrust', diagram: 'smithThrust',
+        setup: '史密斯安全銷調至腰部高度', cue: '頂起時夾緊屁股像夾住一張紙，不要用腰去挺',
+        varLabel: '改單腳臀橋', varEn: 'Single-Leg Glute Bridge', varSetup: '卸除槓鈴，單腳踩地、另一腳抬起', varCue: '骨盆保持水平，感受單側臀部發力'
+      },
+      hipabd: {
+        name: '坐姿髖外展', en: 'Seated Hip Abduction', diagram: 'hipAbd',
+        setup: '外展機擋板調至大腿外側、起始約 45°', cue: '想像用膝蓋把兩側牆壁推開，臀部外側會痠',
+        varLabel: '前傾練臀中肌', varEn: 'Leaning-Forward Abduction', varSetup: '上半身前傾約 15°、雙手抓握把', varCue: '前傾後臀部外上側更有擠壓感'
+      },
+      foam: {
+        name: '筋膜滾筒放鬆', en: 'Foam Roller Release', diagram: 'foamRoll',
+        setup: '滾筒放墊面，選軟版滾筒', cue: '慢慢滾、停在痠點深呼吸 20 秒，不要快速來回',
+        varLabel: '改花生球鬆上背', varEn: 'Peanut Ball Thoracic Release', varSetup: '花生球夾在脊椎兩側', varCue: '避開脊椎骨頭，只壓兩側肌肉'
+      },
+      wallbar: {
+        name: '肋木架延展', en: 'Stall Bar Thoracic Stretch', diagram: 'stallBar',
+        setup: '雙手握肋木架與肩同高格', cue: '想像胸口往地板壓，背部兩側被慢慢拉長',
+        varLabel: '改側彎延展', varEn: 'Lateral Side Bend Stretch', varSetup: '單手握高格、身體往另一側彎', varCue: '側腰拉長，呼吸往肋骨側邊送'
+      },
+      trx: {
+        name: 'TRX 輔助伸展', en: 'TRX Assisted Stretch', diagram: 'trxStretch',
+        setup: 'TRX 吊帶調至半身高、兩側同刻度', cue: '把重量交給吊帶，想像身體被輕輕放長',
+        varLabel: '改輔助深蹲', varEn: 'TRX Assisted Squat', varSetup: '吊帶縮短至胸口高度', varCue: '用手拉住吊帶協助起身，保護膝蓋'
+      },
+      duoTrx: {
+        name: '雙人 TRX 對拉', en: 'Partner TRX Row', diagram: 'duoPartner',
+        setup: '雙人錨點調至同一高度、兩人各握一端', cue: '想像和夥伴互相拉開，手臂保持伸直',
+        varLabel: '改單手對拉', varEn: 'Single-Arm Partner Row', varSetup: '各用單手握把、另一手扶腰', varCue: '身體不被拉歪，核心收緊'
+      },
+      duoBall: {
+        name: '雙人藥球傳接', en: 'Partner Med Ball Pass', diagram: 'duoPartner',
+        setup: '藥球選 3kg、兩人相距約 2 公尺', cue: '用胸口發力把球「送」出去，不是用手甩',
+        varLabel: '改側拋訓練', varEn: 'Rotational Med Ball Pass', varSetup: '兩人側身站立', varCue: '轉腰帶動，核心一起發力'
+      },
+      duoStretch: {
+        name: '雙人互助伸展', en: 'Partner Assisted Stretch', diagram: 'duoPartner',
+        setup: '雙人墊上背對背坐、膝蓋微彎', cue: '靠著對方呼吸放鬆，不要硬拉',
+        varLabel: '改前後互推', varEn: 'Seated Partner Stretch', varSetup: '面對面坐、雙腳抵住對方', varCue: '輪流輕拉，感覺大腿後側被拉長'
+      }
+    };
+
+    function getExerciseSvgScene(diagramKey) {
+      const O = '#F97316', G = '#475569', L = '#94A3B8', B = '#CBD5E1';
+      const scenes = {
+        chestPress:
+          '<rect x="38" y="20" width="20" height="86" rx="3" fill="#334155"/><path d="M58 106 L124 106 M76 106 L76 68 L98 68" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="80" cy="40" r="8.5" fill="' + B + '"/><path d="M80 50 L82 80 L108 82 L114 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M84 54 L118 54" stroke="' + O + '" stroke-width="6" stroke-linecap="round"/><rect x="114" y="42" width="6" height="22" rx="2" fill="' + O + '"/>' +
+          '<path d="M126 54 L148 54 M142 49 L149 54 L142 59" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="166" y="44" fill="#FDBA74" font-size="10" font-weight="700">肩沉貼背前推</text><text x="166" y="58" fill="#94A3B8" font-size="9">Chest aligned, press out</text>',
+        latPulldown:
+          '<rect x="52" y="14" width="12" height="94" rx="2" fill="' + G + '"/><line x1="64" y1="20" x2="112" y2="20" stroke="' + G + '" stroke-width="5"/><line x1="108" y1="20" x2="108" y2="42" stroke="#E2E8F0" stroke-width="2"/>' +
+          '<line x1="88" y1="42" x2="128" y2="42" stroke="' + O + '" stroke-width="4.5" stroke-linecap="round"/>' +
+          '<path d="M74 106 L132 106 M108 106 L108 82 L88 82" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="108" cy="54" r="8.5" fill="' + B + '"/><path d="M108 64 L108 88 L88 92 L84 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M104 66 L94 44 M112 66 L122 44" stroke="' + O + '" stroke-width="4.5" stroke-linecap="round"/>' +
+          '<path d="M142 38 L142 68 M137 62 L142 69 L147 62" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="164" y="46" fill="#FDBA74" font-size="10" font-weight="700">手肘往下插口袋</text><text x="164" y="60" fill="#94A3B8" font-size="9">Pull elbows to ribs</text>',
+        cableRow:
+          '<rect x="26" y="16" width="8" height="92" rx="2" fill="' + G + '"/><rect x="14" y="24" width="26" height="58" rx="3" fill="#334155"/><circle cx="34" cy="64" r="4" fill="' + O + '"/>' +
+          '<rect x="92" y="84" width="84" height="10" rx="4" fill="' + G + '"/><rect x="108" y="94" width="8" height="14" fill="' + G + '"/><rect x="156" y="94" width="8" height="14" fill="' + G + '"/>' +
+          '<circle cx="144" cy="40" r="9" fill="' + B + '"/><path d="M144 50 L148 84" stroke="' + B + '" stroke-width="9" stroke-linecap="round"/><path d="M146 82 L100 84 L74 88" stroke="' + L + '" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+          '<path d="M140 56 L112 64 L82 64" stroke="' + O + '" stroke-width="6" stroke-linecap="round" fill="none"/><line x1="38" y1="64" x2="82" y2="64" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="3 2"/>' +
+          '<path d="M88 52 L114 52 M108 47 L115 52 L108 57" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="192" y="40" fill="#FDBA74" font-size="10" font-weight="700">手肘往後夾</text><text x="192" y="54" fill="#94A3B8" font-size="9">Chest up, pull back</text>',
+        facePull:
+          '<rect x="30" y="14" width="10" height="96" rx="2" fill="' + G + '"/><circle cx="40" cy="36" r="4" fill="' + O + '"/><line x1="44" y1="36" x2="112" y2="38" stroke="#E2E8F0" stroke-width="2"/>' +
+          '<circle cx="148" cy="34" r="9" fill="' + B + '"/><path d="M148 44 L152 78 L142 108 M152 78 L166 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M144 48 L122 38 L112 38" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round" fill="none"/>' +
+          '<path d="M100 24 L132 24 M126 19 L133 24 L126 29" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="186" y="42" fill="#FDBA74" font-size="10" font-weight="700">拉向兩側耳朵</text><text x="186" y="56" fill="#94A3B8" font-size="9">Elbows high</text>',
+        tricepsPush:
+          '<rect x="36" y="14" width="12" height="96" rx="2" fill="' + G + '"/><line x1="48" y1="20" x2="90" y2="20" stroke="' + G + '" stroke-width="5"/><circle cx="88" cy="22" r="4" fill="' + O + '"/><line x1="88" y1="26" x2="88" y2="62" stroke="#E2E8F0" stroke-width="2"/>' +
+          '<circle cx="118" cy="34" r="9" fill="' + B + '"/><path d="M118 44 L122 78 L116 108 M122 78 L134 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M116 48 L110 62 L88 62" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round" fill="none"/>' +
+          '<path d="M74 56 L74 84 M69 78 L74 85 L79 78" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="158" y="46" fill="#FDBA74" font-size="10" font-weight="700">大臂貼肋骨</text><text x="158" y="60" fill="#94A3B8" font-size="9">Extend forearm down</text>',
+        dbPress:
+          '<path d="M56 90 L146 90 M74 90 L70 108 M132 90 L136 108" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M96 90 L64 62" stroke="#334155" stroke-width="10" stroke-linecap="round"/>' +
+          '<circle cx="62" cy="48" r="8.5" fill="' + B + '"/><path d="M70 58 L104 82 L138 82 L148 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M76 62 L86 42" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/><rect x="76" y="34" width="20" height="8" rx="3" fill="' + O + '"/>' +
+          '<path d="M104 54 L104 26 M99 32 L104 25 L109 32" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="164" y="42" fill="#FDBA74" font-size="10" font-weight="700">肩胛收緊上推</text><text x="164" y="56" fill="#94A3B8" font-size="9">Press &amp; squeeze chest</text>',
+        legPress:
+          '<path d="M40 106 L160 106 M52 106 L52 54 L96 88" stroke="' + G + '" stroke-width="6" stroke-linecap="round" fill="none"/><line x1="154" y1="36" x2="154" y2="80" stroke="' + L + '" stroke-width="7" stroke-linecap="round"/>' +
+          '<circle cx="62" cy="48" r="8.5" fill="' + B + '"/><path d="M68 58 L84 84" stroke="' + B + '" stroke-width="8.5" stroke-linecap="round"/>' +
+          '<path d="M84 84 L116 64 L150 56" stroke="' + O + '" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M114 42 L140 36 M133 32 L141 36 L135 42" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="174" y="46" fill="#FDBA74" font-size="10" font-weight="700">腳跟推・膝不鎖死</text><text x="174" y="60" fill="#94A3B8" font-size="9">Fixed track, push heels</text>',
+        hipAbd:
+          '<path d="M56 106 L136 106 M74 106 L74 52 M74 84 L112 84" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="84" cy="36" r="8.5" fill="' + B + '"/><path d="M84 46 L86 80 L118 82 L124 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<rect x="100" y="72" width="16" height="10" rx="3" fill="' + O + '"/>' +
+          '<path d="M126 68 L148 68 M142 63 L149 68 L142 73" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="166" y="48" fill="#FDBA74" font-size="10" font-weight="700">膝蓋向外推開</text><text x="166" y="62" fill="#94A3B8" font-size="9">Push pads outward</text>',
+        smithThrust:
+          '<path d="M50 106 L94 106 M58 106 L58 68 L84 68" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<line x1="122" y1="16" x2="122" y2="108" stroke="' + G + '" stroke-width="5"/><circle cx="122" cy="64" r="9" fill="' + O + '"/>' +
+          '<circle cx="56" cy="56" r="8" fill="' + B + '"/><path d="M66 64 L120 66 L142 76 L144 106" stroke="' + B + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M108 50 L108 26 M103 32 L108 25 L113 32" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="164" y="44" fill="#FDBA74" font-size="10" font-weight="700">夾緊臀部頂起</text><text x="164" y="58" fill="#94A3B8" font-size="9">Drive hips up, chin tucked</text>',
+        legCurl:
+          '<path d="M52 106 L124 106 M64 106 L64 52 M64 82 L106 82" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle cx="76" cy="36" r="8.5" fill="' + B + '"/><path d="M76 46 L76 78 L114 78" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M114 78 L104 104" stroke="' + O + '" stroke-width="7.5" stroke-linecap="round"/><circle cx="102" cy="100" r="5" fill="' + O + '"/>' +
+          '<path d="M132 82 A20 20 0 0 1 114 108 M119 102 L113 108 L122 110" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="158" y="46" fill="#FDBA74" font-size="10" font-weight="700">腳跟往後勾回</text><text x="158" y="60" fill="#94A3B8" font-size="9">Curl heels under seat</text>',
+        gobletSquat:
+          '<rect x="64" y="100" width="38" height="8" rx="2" fill="' + G + '"/>' +
+          '<circle cx="88" cy="34" r="8.5" fill="' + B + '"/><path d="M88 44 L78 72 L104 82 L88 102" stroke="' + B + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M88 48 L104 54" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/><circle cx="108" cy="56" r="6.5" fill="' + O + '"/>' +
+          '<path d="M128 44 L128 74 M123 68 L128 75 L133 68" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="154" y="46" fill="#FDBA74" font-size="10" font-weight="700">捧壺鈴往後坐</text><text x="154" y="60" fill="#94A3B8" font-size="9">Hips back, knees out</text>',
+        bandStretch:
+          '<line x1="36" y1="18" x2="36" y2="108" stroke="' + G + '" stroke-width="6"/><line x1="36" y1="42" x2="102" y2="54" stroke="' + O + '" stroke-width="3"/>' +
+          '<circle cx="122" cy="36" r="8.5" fill="' + B + '"/><path d="M122 46 L122 80 L114 108 M122 80 L132 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M118 52 L102 54" stroke="' + O + '" stroke-width="5" stroke-linecap="round"/>' +
+          '<text x="164" y="48" fill="#FDBA74" font-size="10" font-weight="700">吐氣放鬆肩膀</text><text x="164" y="62" fill="#94A3B8" font-size="9">Gentle stretch, breathe</text>',
+        foamRoll:
+          '<line x1="36" y1="104" x2="176" y2="104" stroke="' + G + '" stroke-width="4" stroke-linecap="round"/><circle cx="96" cy="94" r="9" fill="' + O + '"/>' +
+          '<circle cx="62" cy="70" r="8" fill="' + B + '"/><path d="M72 74 L100 84 L132 76 L154 102" stroke="' + B + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+          '<path d="M78 114 L118 114 M84 110 L77 114 L84 118 M112 110 L119 114 L112 118" stroke="' + O + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="176" y="46" fill="#FDBA74" font-size="10" font-weight="700">慢速滾動深呼吸</text><text x="176" y="60" fill="#94A3B8" font-size="9">Pause 20s on tight spots</text>',
+        stallBar:
+          '<path d="M40 16 L40 108 M64 16 L64 108 M40 28 L64 28 M40 44 L64 44 M40 60 L64 60 M40 76 L64 76 M40 92 L64 92" stroke="' + G + '" stroke-width="4" stroke-linecap="round"/>' +
+          '<circle cx="96" cy="48" r="8.5" fill="' + B + '"/><path d="M106 54 L124 72 L124 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M102 52 L64 44" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/>' +
+          '<path d="M98 66 L98 86 M93 80 L98 87 L103 80" stroke="' + O + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="156" y="48" fill="#FDBA74" font-size="10" font-weight="700">胸口輕壓拉長背</text><text x="156" y="62" fill="#94A3B8" font-size="9">Sink chest toward floor</text>',
+        trxStretch:
+          '<line x1="66" y1="12" x2="94" y2="62" stroke="' + O + '" stroke-width="3"/><circle cx="66" cy="12" r="4" fill="' + G + '"/>' +
+          '<circle cx="122" cy="42" r="8.5" fill="' + B + '"/><path d="M124 52 L134 82 L128 108 M134 82 L144 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M120 56 L94 62" stroke="' + O + '" stroke-width="5.5" stroke-linecap="round"/>' +
+          '<text x="166" y="48" fill="#FDBA74" font-size="10" font-weight="700">重心交給吊帶</text><text x="166" y="62" fill="#94A3B8" font-size="9">Lean back &amp; lengthen</text>',
+        duoPartner:
+          '<circle cx="72" cy="36" r="8.5" fill="' + B + '"/><path d="M72 46 L68 80 L60 108 M68 80 L78 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<circle cx="148" cy="36" r="8.5" fill="' + B + '"/><path d="M148 46 L152 80 L142 108 M152 80 L160 108" stroke="' + B + '" stroke-width="8" stroke-linecap="round" fill="none"/>' +
+          '<path d="M74 54 L106 54 M146 54 L114 54" stroke="' + O + '" stroke-width="5" stroke-linecap="round"/><circle cx="110" cy="54" r="6" fill="' + O + '"/>' +
+          '<text x="180" y="48" fill="#FDBA74" font-size="10" font-weight="700">雙人同步節奏</text><text x="180" y="62" fill="#94A3B8" font-size="9">Partner core control</text>'
+      };
+      return scenes[diagramKey] || scenes.cableRow;
+    }
+
+    // =========================================================
+    // 狀態管理（初始：腿推 L01，預設 1 張已吸到 DONE ✓，方便直接展示對比）
+    // =========================================================
+    const state = {
+      podKey: 'legpress',
+      doneMap: { legpress: true },
+      flippedMap: {},
+      anatomyOpen: false,
+      photoOpen: false,
+      toast: null
+    };
+    let toastTimer = null;
+    let draggedExId = null;
+
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const icon = (name, cls) => '<i data-lucide="' + name + '" class="' + (cls || 'w-4 h-4') + '"></i>';
+    const currentPod = () => PODS.find(p => p.key === state.podKey) || PODS[0];
+
+    function showToast(msg) {
+      state.toast = msg;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { state.toast = null; render(); }, 2400);
+    }
+
+    // 輕微實體磁吸音效（不依賴外部音檔，靜默失敗）
+    function playMagnetSnap() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(75, ctx.currentTime + 0.055);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.065);
+      } catch (_) {}
+    }
+
+    function renderSvgBox(exId, heightCls) {
+      const ex = EX[exId];
+      return '<div class="rounded-xl bg-slate-950/90 border border-slate-700/80 overflow-hidden">' +
+        '<svg viewBox="0 0 280 124" class="w-full ' + (heightCls || 'h-24') + ' block">' +
+          '<defs><pattern id="bg-' + exId + '" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/></pattern></defs>' +
+          '<rect width="280" height="124" fill="url(#bg-' + exId + ')"/>' +
+          getExerciseSvgScene(ex.diagram) +
+        '</svg>' +
+      '</div>';
+    }
+
+    function renderMagnetCard(exId, idx, isDone) {
+      const ex = EX[exId];
+      const flipped = Boolean(state.flippedMap[exId]);
+      const title = flipped ? ex.varLabel.replace(/^改/, '') : ex.name;
+      const titleEn = flipped ? ex.varEn : ex.en;
+      const setup = flipped ? ex.varSetup : ex.setup;
+      const cue = flipped ? ex.varCue : ex.cue;
+      const tilts = ['rotate-[-0.8deg]', 'rotate-[0.7deg]', 'rotate-[-0.5deg]', 'rotate-[0.6deg]'];
+      const tiltCls = isDone ? tilts[idx % tilts.length] : '';
+
+      return '<article draggable="true" data-drag-id="' + exId + '" class="magnet-card cursor-grab active:cursor-grabbing rounded-2xl p-3.5 border select-none ' +
+        tiltCls + ' ' +
+        (flipped ? 'bg-slate-800 border-amber-400/50' : isDone ? 'bg-slate-800/95 border-emerald-400/45' : 'bg-slate-800/90 border-slate-600/60') + '">' +
+        '<div class="flex items-center justify-between gap-2 mb-2">' +
+          '<div class="flex items-center gap-1.5 min-w-0">' +
+            '<span class="w-2.5 h-2.5 rounded-full shrink-0 ' + (isDone ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-orange-500') + '"></span>' +
+            '<span class="text-[10px] font-extrabold tracking-wider uppercase ' + (flipped ? 'text-amber-300' : 'text-slate-400') + '">' +
+              (flipped ? '背面・變化動作' : '正面・主動作 #' + (idx + 1)) +
+            '</span>' +
+          '</div>' +
+          '<button data-action="flip-card" data-id="' + exId + '" class="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold transition ' +
+            (flipped ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/20') + '">' +
+            icon('rotate-cw', 'w-3 h-3') + (flipped ? '翻回正面' : '翻看背面變化') +
+          '</button>' +
+        '</div>' +
+
+        '<div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-3 items-center">' +
+          renderSvgBox(exId, 'h-24') +
+          '<div class="min-w-0 space-y-1.5">' +
+            '<div>' +
+              '<p class="text-[15px] font-extrabold text-white leading-tight truncate">' + esc(title) + '</p>' +
+              '<p class="text-[10.5px] font-semibold text-slate-400 truncate">' + esc(titleEn) + '</p>' +
+            '</div>' +
+            '<div class="inline-flex items-center gap-1 bg-orange-500 text-white rounded-md px-2 py-1 text-[11px] font-extrabold leading-tight">' +
+              icon('settings-2', 'w-3 h-3 shrink-0') + '<span>' + esc(setup) + '</span>' +
+            '</div>' +
+            '<div class="rounded-lg bg-amber-400/10 border border-amber-300/25 px-2.5 py-1.5 text-[11.5px] text-amber-100 leading-snug">' +
+              '💡 ' + esc(cue) +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-2">' +
+          '<span class="text-[10px] text-slate-400 flex items-center gap-1">' + icon('grip-horizontal', 'w-3.5 h-3.5') + '可拖曳或點擊吸附</span>' +
+          '<button data-action="snap-card" data-id="' + exId + '" class="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-extrabold transition active:scale-95 ' +
+            (isDone ? 'bg-slate-700 text-slate-200 hover:bg-slate-600' : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400') + '">' +
+            (isDone ? icon('undo-2', 'w-3.5 h-3.5') + '移回 MENU' : icon('magnet', 'w-3.5 h-3.5') + '吸到 DONE ✓') +
+          '</button>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function renderAnatomyModal(pod) {
+      if (!state.anatomyOpen) return '';
+      const exId = pod.cards[0];
+      const ex = EX[exId];
+      const callout = (n, title, desc) =>
+        '<div class="rounded-xl bg-slate-800/90 border border-slate-700 p-2.5 flex items-start gap-2.5">' +
+          '<span class="w-6 h-6 rounded-full bg-orange-500 text-white text-[12px] font-black flex items-center justify-center shrink-0">' + n + '</span>' +
+          '<div><p class="text-[12.5px] font-extrabold text-white">' + title + '</p><p class="text-[11px] text-slate-300 mt-0.5 leading-snug">' + desc + '</p></div>' +
+        '</div>';
+
+      return '<div class="fixed inset-0 z-40 flex items-center justify-center p-4">' +
+        '<div data-action="anatomy-close" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>' +
+        '<div class="relative bg-slate-900 border border-slate-700 rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl animate-pop max-h-[92vh] overflow-y-auto no-scrollbar">' +
+          '<div class="flex items-center justify-between gap-3 mb-4">' +
+            '<div><p class="text-[11px] font-extrabold text-orange-400 uppercase tracking-wider">Card Anatomy · 厚磅霧面雙面磁吸卡</p>' +
+            '<h2 class="text-[19px] font-black text-white">實體磁鐵到底提供了哪 4 個功能？</h2></div>' +
+            '<button data-action="anatomy-close" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center">✕</button>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+            '<div class="rounded-2xl bg-slate-800 border border-slate-600 p-4 space-y-2.5">' +
+              '<div class="flex items-center justify-between"><span class="px-2 py-0.5 rounded bg-orange-500 text-white text-[10px] font-extrabold">FRONT 正面｜主動作</span><span class="text-[11px] text-slate-400">' + esc(pod.code) + '</span></div>' +
+              renderSvgBox(exId, 'h-28') +
+              '<p class="text-[17px] font-black text-white">' + esc(ex.name) + ' <span class="text-xs font-semibold text-slate-400">' + esc(ex.en) + '</span></p>' +
+              '<div class="inline-flex items-center gap-1 bg-orange-500 text-white rounded-md px-2.5 py-1 text-[11.5px] font-extrabold">' + icon('settings-2', 'w-3.5 h-3.5') + esc(ex.setup) + '</div>' +
+              '<div class="rounded-lg bg-amber-400/10 border border-amber-300/30 px-3 py-2 text-[12px] text-amber-100">💡 ' + esc(ex.cue) + '</div>' +
+            '</div>' +
+            '<div class="rounded-2xl bg-slate-800 border border-amber-400/50 p-4 space-y-2.5">' +
+              '<div class="flex items-center justify-between"><span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold">BACK 背面｜一機多用變化</span><span class="text-[11px] text-amber-300">翻面即換練法</span></div>' +
+              renderSvgBox(exId, 'h-28') +
+              '<p class="text-[17px] font-black text-white">' + esc(ex.varLabel.replace(/^改/, '')) + ' <span class="text-xs font-semibold text-slate-400">' + esc(ex.varEn) + '</span></p>' +
+              '<div class="inline-flex items-center gap-1 bg-orange-500 text-white rounded-md px-2.5 py-1 text-[11.5px] font-extrabold">' + icon('settings-2', 'w-3.5 h-3.5') + esc(ex.varSetup) + '</div>' +
+              '<div class="rounded-lg bg-amber-400/10 border border-amber-300/30 px-3 py-2 text-[12px] text-amber-100">💡 ' + esc(ex.varCue) + '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            callout('1', '進房秒懂能練什麼＋圖解', '不用查手機、也不用昂貴牆面電視，看卡片圖示就知道這間房怎麼練。') +
+            callout('2', '橘色器材防呆設定', '把插銷、安全銷與椅背角度直接印在卡片上，解決新手不會調機器的尷尬。') +
+            callout('3', '一句白話發力口訣', '新手聽得懂的體感提示（不講解剖名詞），練完不確定就對著看。') +
+            callout('4', '背面翻卡＝一機多用變化', '想換刺激不用換房間，把磁鐵翻面就有進階練法；整面吸完拍照即留念。') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderPhotoModal(pod, doneCards) {
+      if (!state.photoOpen) return '';
+      const today = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const dateStr = today.getFullYear() + '/' + pad(today.getMonth() + 1) + '/' + pad(today.getDate());
+      const miniCards = doneCards.length > 0
+        ? doneCards.map(id =>
+            '<div class="rounded-xl bg-slate-800 border border-emerald-400/40 px-3 py-2 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0"><p class="text-[12px] font-extrabold text-white truncate">' + esc(state.flippedMap[id] ? EX[id].varLabel.replace(/^改/, '') : EX[id].name) + '</p>' +
+              '<p class="text-[10px] text-orange-300 truncate">' + esc(EX[id].setup) + '</p></div>' +
+              '<span class="text-emerald-400 text-xs font-black shrink-0">DONE ✓</span>' +
+            '</div>'
+          ).join('')
+        : '<div class="rounded-xl border border-dashed border-slate-600 p-4 text-center text-xs text-slate-400">先把左邊動作吸到 DONE ✓，鏡前拍照更有成就感！</div>';
+
+      return '<div class="fixed inset-0 z-40 flex items-center justify-center p-4">' +
+        '<div data-action="photo-close" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>' +
+        '<div class="relative w-full max-w-[340px] rounded-[32px] bg-slate-950 border border-slate-700 p-4 shadow-2xl animate-pop">' +
+          '<div class="flex items-center justify-between mb-3">' +
+            '<span class="text-[11px] font-bold text-slate-400 flex items-center gap-1">' + icon('camera', 'w-3.5 h-3.5 text-orange-400') + '鏡前拍一張 · IG Story 預覽</span>' +
+            '<button data-action="photo-close" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs font-bold flex items-center justify-center">✕</button>' +
+          '</div>' +
+
+          '<div class="rounded-2xl oak-slats p-2.5">' +
+            '<div class="magnet-board rounded-xl p-4 space-y-3 border border-slate-700">' +
+              '<div class="flex items-center justify-between">' +
+                '<div><p class="text-[10px] font-extrabold text-orange-400 tracking-widest">SOLO BOARD</p>' +
+                '<p class="text-[16px] font-black text-white">' + esc(pod.code) + ' ' + esc(pod.label) + '</p></div>' +
+                '<span class="text-[11px] font-bold text-slate-300 bg-white/10 rounded-full px-2.5 py-0.5">' + dateStr + '</span>' +
+              '</div>' +
+              '<div class="space-y-2">' + miniCards + '</div>' +
+              '<div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">' +
+                '<span class="text-slate-300 font-semibold">包廂內不滑手機・完成 ' + doneCards.length + '/' + pod.cards.length + '</span>' +
+                '<span class="font-black text-orange-400 tracking-wider">SOLO GYM</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<p class="mt-3 text-center text-[11.5px] text-slate-300">不用白板筆、不記繁瑣組數，拍一張即可留念或發限動</p>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function render() {
+      const pod = currentPod();
+      const menuCards = pod.cards.filter(id => !state.doneMap[id]);
+      const doneCards = pod.cards.filter(id => state.doneMap[id]);
+
+      const podTabs = PODS.map(p => {
+        const on = p.key === state.podKey;
+        return '<button data-action="pod-select" data-key="' + p.key + '" class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-extrabold transition ' +
+          (on ? 'bg-orange-500 text-white shadow' : 'bg-white/10 text-slate-300 hover:bg-white/20') + '">' +
+          esc(p.code) + ' ' + esc(p.label) + '</button>';
+      }).join('');
+
+      const menuHtml = menuCards.length > 0
+        ? menuCards.map((id, i) => renderMagnetCard(id, i, false)).join('')
+        : '<div class="rounded-2xl border-2 border-dashed border-slate-700/80 p-8 text-center text-slate-400">' +
+            '<p class="text-2xl mb-1">🎯</p><p class="text-sm font-extrabold text-slate-200">所有動作卡都已吸到完成區！</p>' +
+            '<p class="text-xs text-slate-400 mt-1">可以點右上角「拍鏡前打卡照」留念</p></div>';
+
+      const doneHtml = doneCards.length > 0
+        ? doneCards.map((id, i) => renderMagnetCard(id, i, true)).join('')
+        : '<div class="rounded-2xl border-2 border-dashed border-slate-700/80 p-8 text-center text-slate-400">' +
+            '<p class="text-sm font-bold text-slate-300">練完一個動作，把卡片拖曳或點擊吸到這裡 ✓</p></div>';
+
+      const toastHtml = state.toast
+        ? '<div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 border border-orange-500/40 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-2xl animate-pop">' + esc(state.toast) + '</div>'
+        : '';
+
+      document.getElementById('boardRoot').innerHTML =
+        '<header class="bg-slate-950 border-b border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">' +
+          '<div class="flex items-center gap-3">' +
+            '<div class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center text-white shrink-0">' + icon('magnet', 'w-5 h-5') + '</div>' +
+            '<div><div class="flex items-center gap-2"><h1 class="text-[16px] sm:text-[18px] font-black text-white tracking-tight">Solo Board｜實體包廂磁吸牆</h1>' +
+            '<span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-orange-300">非手機 App・牆面實體模擬</span></div>' +
+            '<p class="text-[11px] text-slate-400">' + esc(pod.code) + ' ' + esc(pod.label) + '（' + esc(pod.equip) + '）</p></div>' +
+          '</div>' +
+
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<button data-action="anatomy-open" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[12px] font-bold transition">' + icon('scan-search', 'w-4 h-4 text-orange-400') + '卡片設計解剖</button>' +
+            '<button data-action="reset-board" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-[12px] font-bold transition">' + icon('rotate-ccw', 'w-4 h-4') + '2 秒復原磁鐵</button>' +
+            '<button data-action="photo-open" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-[12px] font-extrabold transition active:scale-95">' + icon('camera', 'w-4 h-4') + '拍鏡前打卡照</button>' +
+            '<a href="index.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-[11.5px] font-bold">' + icon('smartphone', 'w-3.5 h-3.5') + '回手機 App</a>' +
+          '</div>' +
+        '</header>' +
+
+        '<div class="bg-slate-900/90 border-b border-slate-800 px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">' +
+          '<span class="text-[11px] font-bold text-slate-400 shrink-0 mr-1">切換包廂牆面：</span>' + podTabs +
+        '</div>' +
+
+        '<main class="flex-1 oak-slats p-3 sm:p-6 flex justify-center">' +
+          '<div class="magnet-board w-full max-w-6xl rounded-3xl p-4 sm:p-6 flex flex-col">' +
+            '<div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-white/10">' +
+              '<div class="flex items-center gap-2.5">' +
+                '<span class="px-2.5 py-1 rounded-lg bg-orange-500 text-white text-[12px] font-black">' + esc(pod.code) + '</span>' +
+                '<span class="text-[15px] sm:text-[17px] font-black text-white">' + esc(pod.label) + '</span>' +
+                '<span class="hidden sm:inline text-xs font-semibold text-slate-400">' + esc(pod.en) + '</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-3 text-[11.5px]">' +
+                '<span class="text-slate-400 hidden md:inline">免白板筆・厚磅霧面磁吸卡・省去牆面螢幕成本</span>' +
+                '<span class="px-2.5 py-1 rounded-full font-extrabold ' + (doneCards.length === pod.cards.length ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-white/10 text-orange-300') + '">' +
+                  doneCards.length + ' / ' + pod.cards.length + ' 完成' +
+                '</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">' +
+              '<section data-drop-zone="menu" class="rounded-2xl bg-slate-950/45 border border-white/10 p-3.5 sm:p-4 flex flex-col transition">' +
+                '<div class="flex items-center justify-between mb-3">' +
+                  '<div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-orange-500"></span><h2 class="text-[13px] font-black tracking-wider text-slate-200 uppercase">MENU｜本房可做動作</h2></div>' +
+                  '<span class="text-[11px] font-bold text-slate-400">' + menuCards.length + ' 張待練</span>' +
+                '</div>' +
+                '<div class="space-y-3 flex-1">' + menuHtml + '</div>' +
+              '</section>' +
+
+              '<section data-drop-zone="done" class="rounded-2xl bg-slate-950/45 border border-emerald-400/25 p-3.5 sm:p-4 flex flex-col transition">' +
+                '<div class="flex items-center justify-between mb-3">' +
+                  '<div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><h2 class="text-[13px] font-black tracking-wider text-emerald-300 uppercase">DONE ✓｜今日完成區</h2></div>' +
+                  '<span class="text-[11px] font-bold text-emerald-400">' + doneCards.length + ' 張已吸上</span>' +
+                '</div>' +
+                '<div class="space-y-3 flex-1">' + doneHtml + '</div>' +
+              '</section>' +
+            '</div>' +
+
+            '<footer class="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">' +
+              '<span>💡 房內放下手機專注練，吸滿後對鏡拍一張即完成今日紀念</span>' +
+              '<span class="font-black tracking-widest text-slate-300">SOLO GYM · SOLO BOARD</span>' +
+            '</footer>' +
+          '</div>' +
+        '</main>' +
+
+        renderAnatomyModal(pod) +
+        renderPhotoModal(pod, doneCards) +
+        toastHtml;
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    const ACTIONS = {
+      'pod-select': el => {
+        state.podKey = el.dataset.key;
+        state.doneMap = {};
+        state.flippedMap = {};
+        state.doneMap[currentPod().cards[0]] = true;
+      },
+      'snap-card': el => {
+        const id = el.dataset.id;
+        state.doneMap[id] = !state.doneMap[id];
+        playMagnetSnap();
+        if (state.doneMap[id]) showToast('啪！已吸到 DONE ✓ 完成區');
+      },
+      'flip-card': el => {
+        const id = el.dataset.id;
+        state.flippedMap[id] = !state.flippedMap[id];
+        playMagnetSnap();
+      },
+      'reset-board': () => {
+        state.doneMap = {};
+        state.flippedMap = {};
+        playMagnetSnap();
+        showToast('已模擬巡場人員 2 秒將磁吸卡歸位至 MENU');
+      },
+      'anatomy-open': () => { state.anatomyOpen = true; },
+      'anatomy-close': () => { state.anatomyOpen = false; },
+      'photo-open': () => { state.photoOpen = true; },
+      'photo-close': () => { state.photoOpen = false; }
+    };
+
+    document.addEventListener('click', e => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      const fn = ACTIONS[el.dataset.action];
+      if (!fn) return;
+      fn(el);
+      render();
+    });
+
+    // 支援滑鼠拖曳磁吸卡至 MENU / DONE 區
+    document.addEventListener('dragstart', e => {
+      const card = e.target.closest('[data-drag-id]');
+      if (!card) return;
+      draggedExId = card.dataset.dragId;
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    });
+
+    document.addEventListener('dragover', e => {
+      const zone = e.target.closest('[data-drop-zone]');
+      if (!zone || !draggedExId) return;
+      e.preventDefault();
+      zone.classList.add('drop-active');
+    });
+
+    document.addEventListener('dragleave', e => {
+      const zone = e.target.closest('[data-drop-zone]');
+      if (zone) zone.classList.remove('drop-active');
+    });
+
+    document.addEventListener('drop', e => {
+      const zone = e.target.closest('[data-drop-zone]');
+      document.querySelectorAll('[data-drop-zone]').forEach(z => z.classList.remove('drop-active'));
+      if (!zone || !draggedExId) return;
+      e.preventDefault();
+      const targetDone = zone.dataset.dropZone === 'done';
+      state.doneMap[draggedExId] = targetDone;
+      draggedExId = null;
+      playMagnetSnap();
+      showToast(targetDone ? '啪！已吸到 DONE ✓ 完成區' : '已移回 MENU');
+      render();
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>
